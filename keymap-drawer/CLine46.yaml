@@ -1,7 +1,7 @@
 layout: {zmk_keyboard: CLine46}
 layers:
   default:
-  - TAB
+  - ESC
   - Q
   - W
   - E
@@ -13,7 +13,7 @@ layers:
   - O
   - P
   - '['
-  - LCTRL
+  - TAB
   - A
   - S
   - D
@@ -23,7 +23,7 @@ layers:
   - J
   - K
   - L
-  - '-'
+  - ':'
   - ']'
   - LSHIFT
   - Z
@@ -37,7 +37,7 @@ layers:
   - .
   - SCROLL
   - RSHIFT
-  - ESC
+  - LCTRL
   - LGUI
   - LALT
   - {t: INT MUHENKAN, h: MOUSE}
@@ -45,8 +45,8 @@ layers:
   - {t: INT HENKAN, h: LSFT}
   - RET
   - BSPC
-  - '9'
-  - DEL
+  - RGUI
+  - RALT
   '1':
   - ^
   - '='
