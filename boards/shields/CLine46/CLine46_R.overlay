@@ -3,6 +3,7 @@
 #include <input/processors.dtsi>
 #include <input/processors/runtime-input-processor.dtsi>
 #include <mouse-gesture.dtsi>
+#include <zmk-input-inertia/input/processor/input_inertia.dtsi>
 #include <dt-bindings/zmk/keys.h>
 
 &default_transform {
@@ -68,9 +69,19 @@
     input-processors =<&mouse_runtime_input_processor>,
         //<&zip_xy_transform INPUT_TRANSFORM_Y_INVERT>;         //Y軸反転
         //<&zip_xy_transform INPUT_TRANSFORM_XY_SWAP>,        //X軸とY軸の入れ替え
-        <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>;       //X軸反転
+        <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,       //X軸反転
+        <&zip_inertia>;
         //<&zip_temp_layer 2 1000>;                            //オートマウスレイヤーの選択;
 
+
+    // Windows接続時はレイヤー4と5が同時に有効になる。
+    // input listenerは最初に一致した子ノードだけを使うため、Windows用を先に置く
+    gesture_win {
+        layers = <5>;
+        input-processors =
+            <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
+            <&zip_mouse_gesture_win>;
+    };
 
     gesture_mac {
         layers = <4>;
@@ -79,20 +90,14 @@
             <&zip_mouse_gesture_mac>;
     };
 
-    gesture_win {
-        layers = <5>;
-        input-processors =
-            <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
-            <&zip_mouse_gesture_win>;
-    };
-
     scroller {
         layers = <3>;
         // スクロール設定は DYA Studio から変更できる
         // scroll_runtime_input_processor に集約する
         input-processors =
             <&zip_xy_to_scroll_mapper>,                         //スクロールモードに変更
-            <&scroll_runtime_input_processor>;
+            <&scroll_runtime_input_processor>,
+            <&zip_inertia>;
     };
 };
 
@@ -105,8 +110,8 @@
     y-invert;               //スクロールのY軸反転
 };
 
-// トラックボールジェスチャー。左親指ALT長押しでMac用、
-// 右親指ALT長押しでWindows用。タップはALTのまま
+// トラックボールジェスチャー。中クリック長押し（レイヤー2）で起動し、
+// OS自動判定でMac用／Windows用を切り替える
 / {
     zip_mouse_gesture_mac: zip_mouse_gesture_mac {
         compatible = "zmk,input-processor-mouse-gesture";
@@ -175,4 +180,17 @@
             bindings = <&kp LC(T)>;
         };
     };
+};
+
+// 慣性（弱め設定）。カーソル・スクロール共通ノード
+&zip_inertia {
+    trigger-ms = <35>;
+    move-decay-factor-int = <75>;
+    move-report-interval-ms = <35>;
+    move-threshold-start = <20>;
+    move-threshold-stop = <1>;
+    scroll-decay-factor-int = <80>;
+    scroll-report-interval-ms = <65>;
+    scroll-threshold-start = <2>;
+    scroll-threshold-stop = <0>;
 };

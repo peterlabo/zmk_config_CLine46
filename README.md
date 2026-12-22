@@ -19,8 +19,11 @@
     キーマップ編集で `&rmacro <スロット>` として割り当て
 - スクロール設定を scroll 用 Runtime Input Processor に集約
   - 初期値は従来の固定チェーン（両軸反転、1/8 倍）と同等
+- トラックボールに慣性を追加（amgskobo/zmk-input-inertia、弱め設定）
 - トラックボールジェスチャーを追加（kot149/zmk-mouse-gesture）
-  - 左親指 ALT 長押しで Mac 用、右親指 ALT 長押しで Windows 用。タップは ALT のまま
+  - 中クリック長押し（レイヤー2）で起動。タップは中クリックのまま
+  - OS 自動判定で Windows 接続時のみ Windows 用ショートカットへ切り替え
+    （判定が外れる場合は DYA Studio の Connection 画面でプロファイルごとに固定）
   - 右転がしで次のアプリ、左転がしで前のアプリ
   - 上転がしで Mission Control／タスクビュー、下転がしで App Exposé／デスクトップ表示
   - 下→右でタブを閉じる、下→左で新規タブ

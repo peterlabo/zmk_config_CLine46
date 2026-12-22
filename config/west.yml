@@ -10,6 +10,8 @@ manifest:
       url-base: https://github.com/takamaru-fpv
     - name: kot149  # <-- Mouse gesture
       url-base: https://github.com/kot149
+    - name: amgskobo  # <-- Input inertia
+      url-base: https://github.com/amgskobo
 
   projects:
     # ZMK: DYA Studio 用カスタム RPC サブシステム付き cormoran fork
@@ -47,8 +49,29 @@ manifest:
     - name: zmk-rgbled-widget
       remote: caksoylar
       revision: main
+    - name: zmk-feature-os-detection
+      remote: cormoran
+      revision: main
+    - name: zmk-feature-device-info
+      remote: cormoran
+      revision: main
+    - name: zmk-feature-watchdog
+      remote: cormoran
+      revision: main
+    - name: zmk-feature-kscan-diagnostics
+      remote: cormoran
+      revision: main
+    - name: zmk-feature-input-stream
+      remote: cormoran
+      revision: main
+    - name: zmk-feature-fast-keymap
+      remote: cormoran
+      revision: main
     - name: zmk-mouse-gesture
       remote: kot149
       revision: v1
+    - name: zmk-input-inertia
+      remote: amgskobo
+      revision: main
   self:
     path: config
