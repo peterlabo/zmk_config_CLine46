@@ -1,7 +1,7 @@
 layout: {zmk_keyboard: CLine46}
 layers:
   default:
-  - ESC
+  - TAB
   - Q
   - W
   - E
@@ -13,7 +13,7 @@ layers:
   - O
   - P
   - '['
-  - TAB
+  - LCTRL
   - A
   - S
   - D
@@ -23,7 +23,7 @@ layers:
   - J
   - K
   - L
-  - ':'
+  - '-'
   - ']'
   - LSHIFT
   - Z
@@ -37,7 +37,7 @@ layers:
   - .
   - SCROLL
   - RSHIFT
-  - LCTL
+  - ESC
   - LGUI
   - LALT
   - {t: INT MUHENKAN, h: MOUSE}
@@ -45,8 +45,8 @@ layers:
   - {t: INT HENKAN, h: LSFT}
   - RET
   - BSPC
-  - RGUI
-  - RALT
+  - '9'
+  - DEL
   '1':
   - ^
   - '='
@@ -203,6 +203,7 @@ layers:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
+  - {t: BT, h: '4'}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
@@ -214,6 +215,9 @@ layers:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
+  - {t: BT, h: '1'}
+  - {t: BT, h: '2'}
+  - {t: BT, h: '3'}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
@@ -222,11 +226,7 @@ layers:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
+  - {t: BT, h: '0'}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
