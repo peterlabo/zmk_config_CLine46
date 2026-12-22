@@ -1,5 +1,40 @@
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    paths-ignore:
+      - 'firmware/**'
+      - 'keymap-drawer/**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@main
+
+  commit-firmware:
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: /tmp/firmware-artifact
+      - name: Commit firmware
+        run: |
+          dir="firmware/$(TZ=Asia/Tokyo date +%Y%m%d_%H%M%S)"
+          mkdir -p "$dir"
+          cp /tmp/firmware-artifact/*.uf2 "$dir/"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add firmware
+          git diff --cached --quiet && exit 0
+          git commit -m "Update firmware [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push && exit 0
+            sleep 5
+          done
+          exit 1
