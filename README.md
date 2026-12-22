@@ -75,3 +75,5 @@
 変更する場合は設定を編集して再ビルドする。
 
 元に戻す場合は fork 元の公開ファームウェアを書き込む。
+
+![CLine46 keymap](keymap-drawer/CLine46.svg)
