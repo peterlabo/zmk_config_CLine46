@@ -11,19 +11,26 @@ manifest:
 
   projects:
     # ZMK: DYA Studio 用カスタム RPC サブシステム付き cormoran fork
+    # Runtime Macro/Combo は main 系が前提のため v0.3-branch+dya から更新
     - name: zmk
       remote: cormoran
-      revision: v0.3-branch+dya
+      revision: main+dya
       import: app/west.yml
     - name: zmk-feature-non-lipo-battery-management
       remote: takamaru-fpv
       revision: voltage_division
 
     # DYA Studio モジュール（すべて cormoran リポジトリ）
-    - name: zmk-module-ble-management
+    - name: zmk-feature-custom-settings
       remote: cormoran
-      revision: zmk-v0.3.0.0
-    - name: zmk-module-battery-history
+      revision: main
+    - name: zmk-feature-runtime-macro
+      remote: cormoran
+      revision: main
+    - name: zmk-feature-runtime-combo
+      remote: cormoran
+      revision: main
+    - name: zmk-module-ble-management
       remote: cormoran
       revision: main
     - name: zmk-module-settings-rpc
@@ -31,12 +38,12 @@ manifest:
       revision: main
     - name: zmk-module-runtime-input-processor
       remote: cormoran
-      revision: zmk-v0.3.0.0
+      revision: main
     - name: zmk-pmw3610-driver
       remote: badjeff
-      revision: zmk-0.3
+      revision: main
     - name: zmk-rgbled-widget
       remote: caksoylar
-      revision: v0.3-branch
+      revision: main
   self:
     path: config

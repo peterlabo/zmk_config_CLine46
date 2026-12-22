@@ -2,7 +2,6 @@
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 #include <input/processors.dtsi>
 #include <input/processors/runtime-input-processor.dtsi>
-#include <behaviors/battery_history_request.dtsi>
 
 &default_transform {
     col-offset = <6>;
@@ -49,7 +48,7 @@
 
     trackball: trackball@0 {
         status = "okay";
-        compatible = "pixart,pmw3610";
+        compatible = "pixart,pmw3610-alt";
         reg = <0>;
         spi-max-frequency = <2000000>;
         irq-gpios = <&xiao_d 8 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
@@ -73,13 +72,19 @@
 
     scroller {
         layers = <3>;
-        input-processors = 
-            // <&zip_xy_transform INPUT_TRANSFORM_XY_SWAP>,        //X軸とY軸の入れ替え
-            // <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,       //X軸反転
-            <&zip_xy_transform INPUT_TRANSFORM_Y_INVERT>,       //Y軸反転
+        // スクロール設定は DYA Studio から変更できる
+        // scroll_runtime_input_processor に集約する
+        input-processors =
             <&zip_xy_to_scroll_mapper>,                         //スクロールモードに変更
-            <&zip_scroll_transform INPUT_TRANSFORM_X_INVERT>,   //スクロールのX軸反転
-            //<&zip_scroll_transform INPUT_TRANSFORM_Y_INVERT>,   //スクロールのY軸反転
-            <&zip_scroll_scaler 1 8>;                           //スクロール量を1/8倍
+            <&scroll_runtime_input_processor>;
     };
+};
+
+// 従来の固定チェーン（Y軸反転 -> スクロール変換 -> X軸反転 -> 1/8倍）と
+// 同じ挙動になる初期値。DYA Studio で変更して保存するとそちらが優先される
+&scroll_runtime_input_processor {
+    scale-multiplier = <1>;
+    scale-divisor = <8>;    //スクロール量を1/8倍
+    x-invert;               //スクロールのX軸反転
+    y-invert;               //スクロールのY軸反転
 };

@@ -2,6 +2,7 @@
 #include <dt-bindings/zmk/input_transform.h>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 #include <behaviors.dtsi>
+#include <behaviors/runtime_macro.dtsi>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/pointing.h>
@@ -12,17 +13,24 @@
 };
 
 / {
-    combos {
-        compatible = "zmk,combos";
+    // Runtime Combo のコンパイル時デフォルト。
+    // 焼いた直後から有効で、DYA Studio で編集するとそちらが優先され、
+    // リセットするとこのデフォルトに戻る
+    runtime_combo_defaults {
+        compatible = "cormoran,runtime-combo-defaults";
 
         tab {
-            bindings = <&kp TAB>;
+            slot = <0>;
             key-positions = <11 12>;
+            bindings = <&kp TAB>;
+            display-name = "Tab";
         };
 
         shift_tab {
-            bindings = <&kp LS(TAB)>;
+            slot = <1>;
             key-positions = <12 13>;
+            bindings = <&kp LS(TAB)>;
+            display-name = "Shift+Tab";
         };
     };
 
