@@ -19,6 +19,11 @@
     キーマップ編集で `&rmacro <スロット>` として割り当て
 - スクロール設定を scroll 用 Runtime Input Processor に集約
   - 初期値は従来の固定チェーン（両軸反転、1/8 倍）と同等
+- トラックボールジェスチャーを追加（kot149/zmk-mouse-gesture）
+  - 左親指 ALT 長押しで Mac 用、右親指 ALT 長押しで Windows 用。タップは ALT のまま
+  - 右転がしで次のアプリ、左転がしで前のアプリ
+  - 上転がしで Mission Control／タスクビュー、下転がしで App Exposé／デスクトップ表示
+  - 下→右でタブを閉じる、下→左で新規タブ
 
 ## 使い方
 

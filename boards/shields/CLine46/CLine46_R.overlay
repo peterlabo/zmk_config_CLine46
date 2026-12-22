@@ -2,6 +2,8 @@
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 #include <input/processors.dtsi>
 #include <input/processors/runtime-input-processor.dtsi>
+#include <mouse-gesture.dtsi>
+#include <dt-bindings/zmk/keys.h>
 
 &default_transform {
     col-offset = <6>;
@@ -70,6 +72,20 @@
         //<&zip_temp_layer 2 1000>;                            //オートマウスレイヤーの選択;
 
 
+    gesture_mac {
+        layers = <4>;
+        input-processors =
+            <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
+            <&zip_mouse_gesture_mac>;
+    };
+
+    gesture_win {
+        layers = <5>;
+        input-processors =
+            <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
+            <&zip_mouse_gesture_win>;
+    };
+
     scroller {
         layers = <3>;
         // スクロール設定は DYA Studio から変更できる
@@ -87,4 +103,76 @@
     scale-divisor = <8>;    //スクロール量を1/8倍
     x-invert;               //スクロールのX軸反転
     y-invert;               //スクロールのY軸反転
+};
+
+// トラックボールジェスチャー。左親指ALT長押しでMac用、
+// 右親指ALT長押しでWindows用。タップはALTのまま
+/ {
+    zip_mouse_gesture_mac: zip_mouse_gesture_mac {
+        compatible = "zmk,input-processor-mouse-gesture";
+        #input-processor-cells = <0>;
+        stroke-size = <200>;
+        enable-eager-mode;
+        always-active;
+        suppress-movement;
+
+        next_app {
+            pattern = <GESTURE_RIGHT>;
+            bindings = <&kp LG(TAB)>;
+        };
+        prev_app {
+            pattern = <GESTURE_LEFT>;
+            bindings = <&kp LG(LS(TAB))>;
+        };
+        mission_control {
+            pattern = <GESTURE_UP>;
+            bindings = <&kp LC(UP_ARROW)>;
+        };
+        app_expose {
+            pattern = <GESTURE_DOWN>;
+            bindings = <&kp LC(DOWN_ARROW)>;
+        };
+        close_tab {
+            pattern = <GESTURE_DOWN GESTURE_RIGHT>;
+            bindings = <&kp LG(W)>;
+        };
+        new_tab {
+            pattern = <GESTURE_DOWN GESTURE_LEFT>;
+            bindings = <&kp LG(T)>;
+        };
+    };
+
+    zip_mouse_gesture_win: zip_mouse_gesture_win {
+        compatible = "zmk,input-processor-mouse-gesture";
+        #input-processor-cells = <0>;
+        stroke-size = <200>;
+        enable-eager-mode;
+        always-active;
+        suppress-movement;
+
+        next_app {
+            pattern = <GESTURE_RIGHT>;
+            bindings = <&kp LA(TAB)>;
+        };
+        prev_app {
+            pattern = <GESTURE_LEFT>;
+            bindings = <&kp LA(LS(TAB))>;
+        };
+        task_view {
+            pattern = <GESTURE_UP>;
+            bindings = <&kp LG(TAB)>;
+        };
+        show_desktop {
+            pattern = <GESTURE_DOWN>;
+            bindings = <&kp LG(D)>;
+        };
+        close_tab {
+            pattern = <GESTURE_DOWN GESTURE_RIGHT>;
+            bindings = <&kp LC(W)>;
+        };
+        new_tab {
+            pattern = <GESTURE_DOWN GESTURE_LEFT>;
+            bindings = <&kp LC(T)>;
+        };
+    };
 };
