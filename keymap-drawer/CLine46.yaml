@@ -1,7 +1,7 @@
 layout: {zmk_keyboard: CLine46}
 layers:
   default:
-  - ESC
+  - TAB
   - Q
   - W
   - E
@@ -13,7 +13,7 @@ layers:
   - O
   - P
   - '['
-  - TAB
+  - LCTRL
   - A
   - S
   - D
@@ -23,7 +23,7 @@ layers:
   - J
   - K
   - L
-  - ':'
+  - ;
   - ']'
   - LSHIFT
   - Z
@@ -35,112 +35,112 @@ layers:
   - M
   - ','
   - .
-  - SCROLL
+  - {t: /, h: SCROLL}
   - RSHIFT
-  - LCTRL
-  - LGUI
   - {t: LALT, h: gesture_mac}
-  - {t: INT MUHENKAN, h: MOUSE}
+  - LGUI
   - {t: SPACE, h: '1'}
-  - {t: INT HENKAN, h: LSFT}
+  - '&mkp MB1'
+  - '&mkp MB2'
+  - '&mkp MB3'
   - RET
   - BSPC
   - RGUI
   - {t: RALT, h: gesture_win}
   '1':
-  - ^
-  - '='
-  - '7'
-  - '8'
-  - '9'
-  - '@'
-  - (
-  - '"'
-  - )
-  - ;
-  - '!'
-  - '?'
-  - '-'
-  - +
-  - '4'
-  - '5'
-  - '6'
-  - '#'
-  - '['
-  - ''''
-  - ']'
-  - ':'
-  - '&'
-  - '|'
-  - /
-  - '*'
   - '1'
   - '2'
   - '3'
-  - _
-  - /
-  - \
-  - ','
-  - .
-  - $
-  - '%'
-  - ESC
+  - '4'
+  - '5'
+  - '6'
+  - '7'
+  - '8'
+  - '9'
   - '0'
-  - .
+  - '-'
+  - '='
+  - Sft+1
+  - Sft+2
+  - Sft+3
+  - Sft+4
+  - Sft+5
+  - Sft+6
+  - Sft+7
+  - Sft+8
+  - Sft+9
+  - Sft+0
+  - VOL DN
+  - VOL UP
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {type: held}
   - {t: ▽, type: trans}
-  - RET
-  - BSPC
-  - DEL
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   MOUSE:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
-  - F7
-  - F8
-  - F9
-  - F10
-  - Ctl+Y
-  - Ctl+C
-  - Ctl+V
-  - Ctl+X
-  - Ctl+P
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - F4
-  - F5
-  - F6
-  - F11
-  - Ctl+Z
-  - '&mkp MB1'
-  - UP ARROW
-  - '&mkp MB2'
-  - Ctl+F
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - F1
-  - F2
-  - F3
-  - F12
-  - Ctl+A
-  - LEFT ARROW
-  - DOWN ARROW
-  - RIGHT ARROW
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
-  - {type: held}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
-  - RET
-  - BSPC
-  - HOME
-  - END
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
   SCROLL:
   - BT CLR
   - {t: ▽, type: trans}
@@ -225,9 +225,9 @@ layers:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
   - {type: held}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
