@@ -39,14 +39,14 @@ layers:
   - RSHIFT
   - LCTRL
   - LGUI
-  - LALT
+  - {t: LALT, h: gesture_mac}
   - {t: INT MUHENKAN, h: MOUSE}
   - {t: SPACE, h: '1'}
   - {t: INT HENKAN, h: LSFT}
   - RET
   - BSPC
   - RGUI
-  - RALT
+  - {t: RALT, h: gesture_win}
   '1':
   - ^
   - '='
@@ -188,7 +188,7 @@ layers:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
-  '4':
+  gesture_mac:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
@@ -227,6 +227,7 @@ layers:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
+  - {type: held}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
@@ -234,8 +235,8 @@ layers:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
+  gesture_win:
   - {t: ▽, type: trans}
-  '5':
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
@@ -280,8 +281,7 @@ layers:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
+  - {type: held}
   '6':
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
