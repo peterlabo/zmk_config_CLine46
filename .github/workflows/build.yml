@@ -3,6 +3,11 @@ on:
     paths-ignore:
       - 'firmware/**'
       - 'keymap-drawer/**'
+      - '*.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - '.github/workflows/draw.yml'
+      - 'keymap_drawer.config.yaml'
   pull_request:
   workflow_dispatch:
 
