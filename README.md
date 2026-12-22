@@ -14,7 +14,7 @@
   - rgbled-widget、BLE 管理、Settings RPC、Runtime Input Processor を `main` 版へ
   - 無効化されていた Battery History モジュールを削除
 - Runtime Macro / Runtime Combo / Custom Settings を追加
-  - 既存コンボ（Tab、Shift+Tab）は Runtime Combo のコンパイル時デフォルトとして移行
+  - コンボ（Tab、Shift+Tab、左上2キーでEsc）は Runtime Combo のコンパイル時デフォルトとして定義
   - マクロは DYA Studio で作成し、割り当てられたスロット番号を
     キーマップ編集で `&rmacro <スロット>` として割り当て
 - スクロール設定を scroll 用 Runtime Input Processor に集約
