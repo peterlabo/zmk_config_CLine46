@@ -43,8 +43,8 @@ layers:
   - '&mkp MB1'
   - {t: '&mkp MB2', h: MOUSE}
   - '&mkp MB3'
-  - RET
   - BSPC
+  - RET
   - RGUI
   - RALT
   '1':
