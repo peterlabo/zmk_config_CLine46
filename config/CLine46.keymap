@@ -79,7 +79,7 @@
 &kp TAB    &kp Q     &kp W     &kp E     &kp R     &kp T          &kp Y     &kp U     &kp I      &kp O     &kp P       &kp LEFT_BRACKET
 &kp LCTRL  &kp A     &kp S     &kp D     &kp F     &kp G          &kp H     &kp J     &kp K      &kp L     &kp SEMI    &kp RIGHT_BRACKET
 &kp LSHIFT &kp Z     &kp X     &kp C     &kp V     &kp B          &kp N     &kp M     &kp COMMA  &kp DOT   &lt 3 SLASH &kp RSHIFT
-           &kp LALT &kp LGUI  &lt 1 SPACE &mkp MB1 &lt_mouse 2 MB2 &mkp MB3  &kp RET  &kp BSPC                        &kp RGUI  &kp RALT
+           &kp LALT &kp LGUI  &lt 1 SPACE &mkp MB1 &lt_mouse 2 MB2 &mkp MB3  &kp BSPC  &kp RET                        &kp RGUI  &kp RALT
             >;
         };
 

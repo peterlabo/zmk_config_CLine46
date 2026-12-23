@@ -185,12 +185,12 @@
 // 慣性（弱め設定）。カーソル・スクロール共通ノード
 &zip_inertia {
     trigger-ms = <35>;
-    move-decay-factor-int = <75>;
+    move-decay-factor-int = <93>;
     move-report-interval-ms = <35>;
     move-threshold-start = <20>;
     move-threshold-stop = <1>;
-    scroll-decay-factor-int = <80>;
-    scroll-report-interval-ms = <65>;
-    scroll-threshold-start = <2>;
+    scroll-decay-factor-int = <90>;
+    scroll-report-interval-ms = <50>;
+    scroll-threshold-start = <1>;
     scroll-threshold-stop = <0>;
 };
