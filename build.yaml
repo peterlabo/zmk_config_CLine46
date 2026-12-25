@@ -9,3 +9,5 @@ include:
    snippet: web-firmware-updater-usb
  - board: xiao_ble//zmk
    shield: settings_reset
+
+# admin page base fix trigger
