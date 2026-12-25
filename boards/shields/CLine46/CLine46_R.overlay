@@ -79,6 +79,7 @@
         layers = <5>;
         input-processors =
             <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
+            <&zip_gesture_smoothing>,
             <&zip_mouse_gesture_win>;
     };
 
@@ -86,6 +87,7 @@
         layers = <4>;
         input-processors =
             <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
+            <&zip_gesture_smoothing>,
             <&zip_mouse_gesture_mac>;
     };
 
@@ -94,6 +96,7 @@
         // スクロール設定は DYA Studio から変更できる
         // scroll_runtime_input_processor に集約する
         input-processors =
+            <&zip_scroll_smoothing>,
             <&zip_xy_to_scroll_mapper>,                         //スクロールモードに変更
             <&scroll_runtime_input_processor>;
     };
@@ -181,8 +184,23 @@
 };
 
 // 低速時の揺れ対策。デッドゾーン2カウント、平滑化は1イベント3カウント以下
+// モードごとに状態が混ざらないよう、インスタンスを分ける
 / {
     zip_trackball_smoothing: zip_trackball_smoothing {
+        compatible = "zmk,input-processor-trackball-smoothing";
+        #input-processor-cells = <0>;
+        deadzone = <2>;
+        smooth-max = <3>;
+    };
+
+    zip_gesture_smoothing: zip_gesture_smoothing {
+        compatible = "zmk,input-processor-trackball-smoothing";
+        #input-processor-cells = <0>;
+        deadzone = <2>;
+        smooth-max = <3>;
+    };
+
+    zip_scroll_smoothing: zip_scroll_smoothing {
         compatible = "zmk,input-processor-trackball-smoothing";
         #input-processor-cells = <0>;
         deadzone = <2>;

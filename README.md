@@ -30,6 +30,7 @@
 - スクロール設定を scroll 用 Runtime Input Processor に集約
   - 初期値は従来の固定チェーン（両軸反転、1/8 倍）と同等
 - トラックボール低速時の揺れ対策にデッドゾーンと平滑化を追加（自前入力プロセッサ、MIT）
+  - カーソル、ジェスチャー、スクロールの各チェーンに適用
 - トラックボールジェスチャーを追加
   （[kot149/zmk-mouse-gesture](https://github.com/kot149/zmk-mouse-gesture)）
   - 中クリック長押し（レイヤー2）で起動。タップは中クリックのまま
@@ -40,7 +41,7 @@
   （[cormoran/zmk-feature-os-detection](https://github.com/cormoran/zmk-feature-os-detection)）
   - Windows 接続時のみジェスチャーとスクリーンショット／ロックを Windows 用へ切り替え
   - 判定が外れる場合は DYA Studio の Connection 画面でプロファイルごとに固定
-- 診断系と Fast Keymap を追加
+- 診断系と Fast Keymap を両手に追加
   （[cormoran/zmk-feature-device-info](https://github.com/cormoran/zmk-feature-device-info)、
   [cormoran/zmk-feature-watchdog](https://github.com/cormoran/zmk-feature-watchdog)、
   [cormoran/zmk-feature-kscan-diagnostics](https://github.com/cormoran/zmk-feature-kscan-diagnostics)、
