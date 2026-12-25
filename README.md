@@ -41,8 +41,6 @@
   （[cormoran/zmk-feature-os-detection](https://github.com/cormoran/zmk-feature-os-detection)）
   - Windows 接続時のみジェスチャーとスクリーンショット／ロックを Windows 用へ切り替え
   - 判定が外れる場合は DYA Studio の Connection 画面でプロファイルごとに固定
-- [cormoran/zmk-feature-fast-keymap](https://github.com/cormoran/zmk-feature-fast-keymap)
-  を追加（DYA Studio のキーマップ読み込み高速化と書き出し）
 - Web ファームウェア更新を追加
   （[4mplelab/zmk-feature-web-firmware-updater](https://github.com/4mplelab/zmk-feature-web-firmware-updater)、自己更新有効）
   - PC の Chrome／Edge で

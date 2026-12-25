@@ -54,9 +54,6 @@ manifest:
     - name: zmk-feature-os-detection
       remote: cormoran
       revision: main
-    - name: zmk-feature-fast-keymap
-      remote: cormoran
-      revision: main
     - name: zmk-mouse-gesture
       remote: kot149
       revision: v1
