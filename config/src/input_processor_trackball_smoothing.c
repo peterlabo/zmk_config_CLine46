@@ -11,6 +11,8 @@
 #include <drivers/input_processor.h>
 #include <stdlib.h>
 
+#include "trackball_smoothing_logic.h"
+
 #if DT_HAS_COMPAT_STATUS_OKAY(DT_DRV_COMPAT)
 
 struct smoothing_config {
@@ -19,8 +21,8 @@ struct smoothing_config {
 };
 
 struct smoothing_data {
-    int32_t ema_x;
-    int32_t ema_y;
+    struct smoothing_axis_state axis_x;
+    struct smoothing_axis_state axis_y;
     int32_t acc_x;
     int32_t acc_y;
     int32_t last_raw_x;
@@ -30,13 +32,6 @@ struct smoothing_data {
 };
 
 #define ACC_TIMEOUT_MS 150
-
-static int32_t smooth_axis(int32_t *ema, int32_t value) {
-    *ema += (value * 256 - *ema) / 2;
-    int32_t out = *ema / 256;
-    *ema -= out * 256;
-    return out;
-}
 
 static int handle_event(const struct device *dev, struct input_event *event) {
     const struct smoothing_config *cfg = dev->config;
@@ -51,8 +46,8 @@ static int handle_event(const struct device *dev, struct input_event *event) {
     if (data->last_ms != 0 && now - data->last_ms > ACC_TIMEOUT_MS) {
         data->acc_x = 0;
         data->acc_y = 0;
-        data->ema_x = 0;
-        data->ema_y = 0;
+        smoothing_axis_reset(&data->axis_x);
+        smoothing_axis_reset(&data->axis_y);
         data->last_raw_x = 0;
         data->last_raw_y = 0;
         data->primed = false;
@@ -72,14 +67,14 @@ static int handle_event(const struct device *dev, struct input_event *event) {
     int32_t value = event->value;
     if (mag2 <= cfg->smooth_max * cfg->smooth_max) {
         if (!data->primed) {
-            data->ema_x = data->last_raw_x * 256;
-            data->ema_y = data->last_raw_y * 256;
+            smoothing_axis_prime(&data->axis_x, data->last_raw_x);
+            smoothing_axis_prime(&data->axis_y, data->last_raw_y);
             data->primed = true;
         }
-        value = smooth_axis(is_x ? &data->ema_x : &data->ema_y, value);
+        value = smoothing_axis_step(is_x ? &data->axis_x : &data->axis_y, value);
     } else {
-        data->ema_x = 0;
-        data->ema_y = 0;
+        smoothing_axis_reset(&data->axis_x);
+        smoothing_axis_reset(&data->axis_y);
         data->primed = false;
     }
 
