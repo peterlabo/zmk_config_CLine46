@@ -4,6 +4,8 @@ description: Trackball deadzone and smoothing input processor
 
 compatible: "zmk,input-processor-trackball-smoothing"
 
+include: input-processor.yaml
+
 properties:
   "#input-processor-cells":
     type: int

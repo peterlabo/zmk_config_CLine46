@@ -23,45 +23,18 @@ struct smoothing_data {
     int32_t ema_y;
     int32_t acc_x;
     int32_t acc_y;
-    bool primed_x;
-    bool primed_y;
-    int64_t last_x_ms;
-    int64_t last_y_ms;
+    int32_t last_raw_x;
+    int32_t last_raw_y;
+    bool primed;
+    int64_t last_ms;
 };
 
 #define ACC_TIMEOUT_MS 150
 
-static int32_t process_axis(const struct smoothing_config *cfg, int32_t *ema, int32_t *acc,
-                            bool *primed, int64_t *last_ms, int32_t value) {
-    int64_t now = k_uptime_get();
-    if (*last_ms != 0 && now - *last_ms > ACC_TIMEOUT_MS) {
-        *acc = 0;
-        *ema = 0;
-        *primed = false;
-    }
-    *last_ms = now;
-    int32_t smoothed;
-    if (abs(value) <= cfg->smooth_max) {
-        if (!*primed) {
-            *ema = value * 256;
-            *primed = true;
-        } else {
-            *ema += (value * 256 - *ema) / 2;
-        }
-        smoothed = *ema / 256;
-        *ema -= smoothed * 256;
-    } else {
-        *ema = 0;
-        *primed = false;
-        smoothed = value;
-    }
-
-    *acc += smoothed;
-    if (abs(*acc) < cfg->deadzone) {
-        return 0;
-    }
-    int32_t out = *acc;
-    *acc = 0;
+static int32_t smooth_axis(int32_t *ema, int32_t value) {
+    *ema += (value * 256 - *ema) / 2;
+    int32_t out = *ema / 256;
+    *ema -= out * 256;
     return out;
 }
 
@@ -69,16 +42,64 @@ static int handle_event(const struct device *dev, struct input_event *event) {
     const struct smoothing_config *cfg = dev->config;
     struct smoothing_data *data = dev->data;
 
-    if (event->type != INPUT_EV_REL) {
+    if (event->type != INPUT_EV_REL ||
+        (event->code != INPUT_REL_X && event->code != INPUT_REL_Y)) {
         return 0;
     }
-    if (event->code == INPUT_REL_X) {
-        event->value = process_axis(cfg, &data->ema_x, &data->acc_x, &data->primed_x,
-                                    &data->last_x_ms, event->value);
-    } else if (event->code == INPUT_REL_Y) {
-        event->value = process_axis(cfg, &data->ema_y, &data->acc_y, &data->primed_y,
-                                    &data->last_y_ms, event->value);
+
+    int64_t now = k_uptime_get();
+    if (data->last_ms != 0 && now - data->last_ms > ACC_TIMEOUT_MS) {
+        data->acc_x = 0;
+        data->acc_y = 0;
+        data->ema_x = 0;
+        data->ema_y = 0;
+        data->last_raw_x = 0;
+        data->last_raw_y = 0;
+        data->primed = false;
     }
+    data->last_ms = now;
+
+    bool is_x = event->code == INPUT_REL_X;
+    if (is_x) {
+        data->last_raw_x = event->value;
+    } else {
+        data->last_raw_y = event->value;
+    }
+
+    /* Vector magnitude gate: diagonal motion is judged as a whole, so one
+     * axis is not held back while the other passes (which skews direction). */
+    int32_t mag2 = data->last_raw_x * data->last_raw_x + data->last_raw_y * data->last_raw_y;
+    int32_t value = event->value;
+    if (mag2 <= cfg->smooth_max * cfg->smooth_max) {
+        if (!data->primed) {
+            data->ema_x = data->last_raw_x * 256;
+            data->ema_y = data->last_raw_y * 256;
+            data->primed = true;
+        }
+        value = smooth_axis(is_x ? &data->ema_x : &data->ema_y, value);
+    } else {
+        data->ema_x = 0;
+        data->ema_y = 0;
+        data->primed = false;
+    }
+
+    if (is_x) {
+        data->acc_x += value;
+    } else {
+        data->acc_y += value;
+    }
+
+    int32_t acc2 = data->acc_x * data->acc_x + data->acc_y * data->acc_y;
+    if (acc2 < cfg->deadzone * cfg->deadzone) {
+        event->value = 0;
+    } else if (is_x) {
+        event->value = data->acc_x;
+        data->acc_x = 0;
+    } else {
+        event->value = data->acc_y;
+        data->acc_y = 0;
+    }
+
     if (event->value == 0 && !event->sync) {
         return ZMK_INPUT_PROC_STOP;
     }
