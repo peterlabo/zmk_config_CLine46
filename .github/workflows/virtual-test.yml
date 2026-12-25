@@ -16,12 +16,12 @@ jobs:
       image: zmkfirmware/zmk-build-arm:stable
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           path: zmk-config
 
       - name: Checkout ZMK
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: zmkfirmware/zmk
           ref: main
@@ -36,7 +36,7 @@ jobs:
 
       - name: Install Python dependencies
         run: |
-          pip install -r zmk/zephyr/scripts/requirements-base.txt
+          pip3 install -r zmk/zephyr/scripts/requirements-base.txt
 
       - name: Run virtual tests
         working-directory: zmk-config
