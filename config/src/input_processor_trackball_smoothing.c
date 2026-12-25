@@ -5,6 +5,7 @@
 #define DT_DRV_COMPAT zmk_input_processor_trackball_smoothing
 
 #include <zephyr/device.h>
+#include <zephyr/kernel.h>
 #include <zephyr/input/input.h>
 #include <zephyr/sys/util.h>
 #include <drivers/input_processor.h>
@@ -24,10 +25,21 @@ struct smoothing_data {
     int32_t acc_y;
     bool primed_x;
     bool primed_y;
+    int64_t last_x_ms;
+    int64_t last_y_ms;
 };
 
+#define ACC_TIMEOUT_MS 150
+
 static int32_t process_axis(const struct smoothing_config *cfg, int32_t *ema, int32_t *acc,
-                            bool *primed, int32_t value) {
+                            bool *primed, int64_t *last_ms, int32_t value) {
+    int64_t now = k_uptime_get();
+    if (*last_ms != 0 && now - *last_ms > ACC_TIMEOUT_MS) {
+        *acc = 0;
+        *ema = 0;
+        *primed = false;
+    }
+    *last_ms = now;
     int32_t smoothed;
     if (abs(value) <= cfg->smooth_max) {
         if (!*primed) {
@@ -62,10 +74,13 @@ static int handle_event(const struct device *dev, struct input_event *event) {
     }
     if (event->code == INPUT_REL_X) {
         event->value = process_axis(cfg, &data->ema_x, &data->acc_x, &data->primed_x,
-                                    event->value);
+                                    &data->last_x_ms, event->value);
     } else if (event->code == INPUT_REL_Y) {
         event->value = process_axis(cfg, &data->ema_y, &data->acc_y, &data->primed_y,
-                                    event->value);
+                                    &data->last_y_ms, event->value);
+    }
+    if (event->value == 0 && !event->sync) {
+        return ZMK_INPUT_PROC_STOP;
     }
     return 0;
 }

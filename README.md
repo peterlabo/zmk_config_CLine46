@@ -48,9 +48,12 @@
   [cormoran/zmk-feature-fast-keymap](https://github.com/cormoran/zmk-feature-fast-keymap)）
 - Web ファームウェア更新を追加
   （[peterlabo/zmk-feature-web-firmware-updater](https://github.com/peterlabo/zmk-feature-web-firmware-updater)（[4mplelab版](https://github.com/4mplelab/zmk-feature-web-firmware-updater)のフォーク、MIT）、自己更新有効）
-  - [管理画面](https://peterlabo.github.io/zmk_config_CLine46/)（現状はファームウェア更新のみ）
-    を開き、PC の Chrome／Edge は USB、iPhone Safari＋beacio は Bluetooth で接続して
-    「最新にする」で両手とも更新
+  - [管理画面](https://peterlabo.github.io/zmk_config_CLine46/) で
+    キーマップ／マクロ／コンボ／スクロール／接続（BLEプロファイル・OS固定）／
+    ファームウェア更新を編集。PC の Chrome／Edge は USB、
+    iPhone Safari＋beacio は Bluetooth で接続
+  - キーコード選択UIは未実装でパラメータは数値入力。物理レイアウト描画なし。
+    実機未確認
   - 公開先は
     [GitHub Pages](https://peterlabo.github.io/zmk_config_CLine46/firmware.json)
 - キーマップ変更
