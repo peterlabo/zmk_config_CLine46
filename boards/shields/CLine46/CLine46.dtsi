@@ -134,7 +134,7 @@
         #size-cells = <1>;
         fw_staging_partition: partition@0 {
             label = "fw-staging";
-            reg = <0x00000000 0x000bd000>;
+            reg = <0x00000000 0x00100000>;
         };
     };
 };
