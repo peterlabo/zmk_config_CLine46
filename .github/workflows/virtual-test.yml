@@ -34,11 +34,20 @@ jobs:
           west update --fetch-opt=--filter=tree:0
           west zephyr-export
 
+      - name: Install Python deps
+        run: |
+          python3 -m pip install --quiet pykwalify 2>/dev/null || true
+
       - name: Build native_sim test
         working-directory: zmk/app
         run: |
+          # Use board revision from this repo: boards/native_sim/
+          # The board definition must be under $ZMK_CONFIG/boards/ or
+          # EXTRA_ZEPHYR_MODULES pointing to repo root where boards/ exists.
+          # ZMK's native_sim shield is NOT used; we use a proper board.
           west build -p -b native_sim -d build/test -- \
             -DZMK_CONFIG="$GITHUB_WORKSPACE/zmk-config/config" \
+            -DBOARD_ROOT="$GITHUB_WORKSPACE/zmk-config" \
             -DEXTRA_ZEPHYR_MODULES="$GITHUB_WORKSPACE/zmk-config" \
             -DCONFIG_ZMK_STUDIO=y \
             -DCONFIG_ZMK_SPLIT=n
