@@ -12,8 +12,8 @@ manifest:
       url-base: https://github.com/kot149
     - name: amgskobo  # <-- Input inertia
       url-base: https://github.com/amgskobo
-    - name: 4mplelab  # <-- Web firmware updater
-      url-base: https://github.com/4mplelab
+    - name: peterlabo  # <-- Web firmware updater fork
+      url-base: https://github.com/peterlabo
 
   projects:
     # ZMK: DYA Studio 用カスタム RPC サブシステム付き cormoran fork
@@ -61,7 +61,7 @@ manifest:
       remote: amgskobo
       revision: main
     - name: zmk-feature-web-firmware-updater
-      remote: 4mplelab
+      remote: peterlabo
       revision: main
   self:
     path: config

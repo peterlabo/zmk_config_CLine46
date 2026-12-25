@@ -42,10 +42,10 @@
   - Windows 接続時のみジェスチャーとスクリーンショット／ロックを Windows 用へ切り替え
   - 判定が外れる場合は DYA Studio の Connection 画面でプロファイルごとに固定
 - Web ファームウェア更新を追加
-  （[4mplelab/zmk-feature-web-firmware-updater](https://github.com/4mplelab/zmk-feature-web-firmware-updater)、自己更新有効）
-  - PC の Chrome／Edge（USB）または iPhone Safari＋beacio（Bluetooth）で
-    [管理画面](https://peterlabo.github.io/zmk_config_CLine46/)
-    を開き、USB 接続して「最新にする」で両手とも更新
+  （[peterlabo/zmk-feature-web-firmware-updater](https://github.com/peterlabo/zmk-feature-web-firmware-updater)（[4mplelab版](https://github.com/4mplelab/zmk-feature-web-firmware-updater)のフォーク、MIT）、自己更新有効）
+  - [管理画面](https://peterlabo.github.io/zmk_config_CLine46/)（現状はファームウェア更新のみ）
+    を開き、PC の Chrome／Edge は USB、iPhone Safari＋beacio は Bluetooth で接続して
+    「最新にする」で両手とも更新
   - 公開先は
     [GitHub Pages](https://peterlabo.github.io/zmk_config_CLine46/firmware.json)
 - キーマップ変更
