@@ -1,0 +1,61 @@
+# 仮想テスト用ワークフロー案（未適用）
+#
+# 適用方法:
+#   1. config/west.yml の projects に次を追加する（west コマンド提供のみで
+#      ファームウェア自体には入らない）:
+#        - name: zmk-west-commands
+#          remote: cormoran
+#          revision: main
+#          import: true
+#   2. このファイルを .github/workflows/virtual-test.yml として配置する
+#      （ワークフローファイルはブラウザ経由でのみ変更可能）。
+#
+# 内容:
+#   - 右手・左手をビルドし、ELF のシンボル／文字列確認
+#     （scripts/check_elf_symbols.py）で LTO による機能消失を検出
+#   - Renode usb モードで右手実機イメージを起動し、スモーク＋
+#     サブシステム一覧取得（tests/renode/subsystem_list_test.py）
+
+name: Virtual Test
+
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  virtual-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container:
+      image: zmkfirmware/zmk-build-arm:stable
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: West init / update
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          west init -l config
+          west update --narrow
+          west zephyr-export
+
+      - name: Build right and left
+        run: |
+          west zmk-build . -af 'CLine46_R*' -d build
+          west zmk-build . -af 'CLine46_L*' -d build
+          ls build/*/zephyr/zmk.elf
+
+      - name: Symbol check (right)
+        run: |
+          ELF=$(ls build/*CLine46_R*/zephyr/zmk.elf | head -1)
+          python3 scripts/check_elf_symbols.py "$ELF" --side right
+
+      - name: Symbol check (left)
+        run: |
+          ELF=$(ls build/*CLine46_L*/zephyr/zmk.elf | head -1)
+          python3 scripts/check_elf_symbols.py "$ELF" --side left
+
+      - name: Renode subsystem list (usb mode)
+        uses: cormoran/zmk-west-commands/.github/actions/zmk-renode-test@main
+        with:
+          mode: usb
+          elf-path: build/CLine46_R/zephyr/zmk.elf
+          tests: tests/renode
