@@ -30,7 +30,7 @@
 - スクロール設定を scroll 用 Runtime Input Processor に集約
   - 初期値は従来の固定チェーン（両軸反転、1/8 倍）と同等
 - トラックボールに慣性を追加
-  （[amgskobo/zmk-input-inertia](https://github.com/amgskobo/zmk-input-inertia)、弱め設定）
+  （[amgskobo/zmk-input-inertia](https://github.com/amgskobo/zmk-input-inertia)、Apple のスクロール減衰に近い時定数約500ms）
 - トラックボールジェスチャーを追加
   （[kot149/zmk-mouse-gesture](https://github.com/kot149/zmk-mouse-gesture)）
   - 中クリック長押し（レイヤー2）で起動。タップは中クリックのまま
@@ -41,12 +41,15 @@
   （[cormoran/zmk-feature-os-detection](https://github.com/cormoran/zmk-feature-os-detection)）
   - Windows 接続時のみジェスチャーとスクリーンショット／ロックを Windows 用へ切り替え
   - 判定が外れる場合は DYA Studio の Connection 画面でプロファイルごとに固定
-- 診断系モジュールを追加
-  （[cormoran/zmk-feature-device-info](https://github.com/cormoran/zmk-feature-device-info)、
-  [cormoran/zmk-feature-watchdog](https://github.com/cormoran/zmk-feature-watchdog)、
-  [cormoran/zmk-feature-kscan-diagnostics](https://github.com/cormoran/zmk-feature-kscan-diagnostics)、
-  [cormoran/zmk-feature-input-stream](https://github.com/cormoran/zmk-feature-input-stream)、
-  [cormoran/zmk-feature-fast-keymap](https://github.com/cormoran/zmk-feature-fast-keymap)）
+- [cormoran/zmk-feature-fast-keymap](https://github.com/cormoran/zmk-feature-fast-keymap)
+  を追加（DYA Studio のキーマップ読み込み高速化と書き出し）
+- Web ファームウェア更新を追加
+  （[4mplelab/zmk-feature-web-firmware-updater](https://github.com/4mplelab/zmk-feature-web-firmware-updater)、自己更新有効）
+  - PC の Chrome／Edge で
+    [ファームウェア更新ページ](https://4mplelab.github.io/zmk-feature-web-firmware-updater/)
+    を開き、USB 接続して「最新にする」で両手とも更新
+  - 公開先は
+    [GitHub Pages](https://peterlabo.github.io/zmk_config_CLine46/firmware.json)
 - キーマップ変更
   - レイヤー0は現行配置、レイヤー1は数字／記号（下段左端にバッククォートとバックスラッシュ）
   - レイヤー2（中クリック長押し）：ロック、明るさ、スクリーンショット、メディア、
@@ -59,8 +62,8 @@
 
 ## 使い方
 
-1. `firmware/` の最新フォルダ、または GitHub Actions のビルド成果物
-   （左・右・settings_reset）を書き込む
+1. 初回は `firmware/` の最新フォルダ、または GitHub Actions のビルド成果物
+   （左・右・settings_reset）を書き込む。以降の更新は更新ページから
    - 基盤更新で保存設定の互換が切れる場合があるため、必要に応じて
      settings_reset を書き込んでから再ペアリング
    - ブートローダーキーを使う場合は左側から書き込む
