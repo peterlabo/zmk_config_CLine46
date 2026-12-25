@@ -49,3 +49,4 @@ jobs:
       uses: 4mplelab/zmk-feature-web-firmware-updater/.github/workflows/publish-firmware.yml@main
       with:
         product: cline46
+
