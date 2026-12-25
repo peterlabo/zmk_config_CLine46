@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+
+description: Trackball deadzone and smoothing input processor
+
+compatible: "zmk,input-processor-trackball-smoothing"
+
+properties:
+  "#input-processor-cells":
+    type: int
+    const: 0
+    description: "Number of cells in input processor specifier"
+
+  deadzone:
+    type: int
+    default: 2
+    description: "Accumulated counts below this are held back"
+
+  smooth-max:
+    type: int
+    default: 3
+    description: "Smoothing applies only at or below this per-event magnitude"

@@ -29,8 +29,7 @@
     キーマップ編集で `&rmacro <スロット>` として割り当て
 - スクロール設定を scroll 用 Runtime Input Processor に集約
   - 初期値は従来の固定チェーン（両軸反転、1/8 倍）と同等
-- トラックボールに慣性を追加
-  （[amgskobo/zmk-input-inertia](https://github.com/amgskobo/zmk-input-inertia)、Apple のスクロール減衰に近い時定数約500ms）
+- トラックボール低速時の揺れ対策にデッドゾーンと平滑化を追加（自前入力プロセッサ、MIT）
 - トラックボールジェスチャーを追加
   （[kot149/zmk-mouse-gesture](https://github.com/kot149/zmk-mouse-gesture)）
   - 中クリック長押し（レイヤー2）で起動。タップは中クリックのまま
@@ -78,7 +77,7 @@
    （レイヤー3の `&studio_unlock` キーを押す）
 4. スクロール設定は Trackball 画面の scroll プロセッサで変更して保存
 
-ジェスチャーと慣性の設定はファームウェア側の固定値。
+ジェスチャーと揺れ対策の設定はファームウェア側の固定値。
 変更する場合は設定を編集して再ビルドする。
 
 元に戻す場合は fork 元の公開ファームウェアを書き込む。

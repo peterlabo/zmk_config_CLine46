@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+
+config ZMK_TRACKBALL_SMOOTHING
+	bool "Trackball deadzone and smoothing input processor"
+	depends on ZMK_POINTING
+	help
+	  Deadzone and weak smoothing for low-speed trackball movement.

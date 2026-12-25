@@ -10,8 +10,6 @@ manifest:
       url-base: https://github.com/takamaru-fpv
     - name: kot149  # <-- Mouse gesture
       url-base: https://github.com/kot149
-    - name: amgskobo  # <-- Input inertia
-      url-base: https://github.com/amgskobo
     - name: peterlabo  # <-- Web firmware updater fork
       url-base: https://github.com/peterlabo
 
@@ -57,9 +55,6 @@ manifest:
     - name: zmk-mouse-gesture
       remote: kot149
       revision: v1
-    - name: zmk-input-inertia
-      remote: amgskobo
-      revision: main
     - name: zmk-feature-device-info
       remote: cormoran
       revision: main

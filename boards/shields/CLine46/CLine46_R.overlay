@@ -3,7 +3,6 @@
 #include <input/processors.dtsi>
 #include <input/processors/runtime-input-processor.dtsi>
 #include <mouse-gesture.dtsi>
-#include <zmk-input-inertia/input/processor/input_inertia.dtsi>
 #include <dt-bindings/zmk/keys.h>
 
 &default_transform {
@@ -70,7 +69,7 @@
         //<&zip_xy_transform INPUT_TRANSFORM_Y_INVERT>;         //Y軸反転
         //<&zip_xy_transform INPUT_TRANSFORM_XY_SWAP>,        //X軸とY軸の入れ替え
         <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,       //X軸反転
-        <&zip_inertia>;
+        <&zip_trackball_smoothing>;
         //<&zip_temp_layer 2 1000>;                            //オートマウスレイヤーの選択;
 
 
@@ -96,8 +95,7 @@
         // scroll_runtime_input_processor に集約する
         input-processors =
             <&zip_xy_to_scroll_mapper>,                         //スクロールモードに変更
-            <&scroll_runtime_input_processor>,
-            <&zip_inertia>;
+            <&scroll_runtime_input_processor>;
     };
 };
 
@@ -182,15 +180,12 @@
     };
 };
 
-// 慣性（弱め設定）。カーソル・スクロール共通ノード
-&zip_inertia {
-    trigger-ms = <35>;
-    move-decay-factor-int = <93>;
-    move-report-interval-ms = <35>;
-    move-threshold-start = <20>;
-    move-threshold-stop = <1>;
-    scroll-decay-factor-int = <90>;
-    scroll-report-interval-ms = <50>;
-    scroll-threshold-start = <1>;
-    scroll-threshold-stop = <0>;
+// 低速時の揺れ対策。デッドゾーン2カウント、平滑化は1イベント3カウント以下
+/ {
+    zip_trackball_smoothing: zip_trackball_smoothing {
+        compatible = "zmk,input-processor-trackball-smoothing";
+        #input-processor-cells = <0>;
+        deadzone = <2>;
+        smooth-max = <3>;
+    };
 };
