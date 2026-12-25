@@ -34,11 +34,17 @@ jobs:
           west update --fetch-opt=--filter=tree:0
           west zephyr-export
 
-      - name: Install Python dependencies
+      - name: Build native_sim test
+        working-directory: zmk/app
         run: |
-          pip3 install -r zmk/zephyr/scripts/requirements-base.txt
+          west build -p -b native_sim -d build/test -- \
+            -DZMK_CONFIG="$GITHUB_WORKSPACE/zmk-config/config" \
+            -DEXTRA_ZEPHYR_MODULES="$GITHUB_WORKSPACE/zmk-config" \
+            -DCONFIG_ZMK_STUDIO=y \
+            -DCONFIG_ZMK_SPLIT=n
 
-      - name: Run virtual tests
-        working-directory: zmk-config
+      - name: Run tests (ctest)
+        working-directory: zmk/app
         run: |
-          python3 tests/virtual/run_virtual_tests.py --verbose
+          ctest --test-dir build/test -V 2>&1 | tee /tmp/ctest.log
+          grep -q "100% tests passed" /tmp/ctest.log
