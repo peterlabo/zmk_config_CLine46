@@ -4,13 +4,15 @@ description: Trackball deadzone and smoothing input processor
 
 compatible: "zmk,input-processor-trackball-smoothing"
 
-include: input-processor.yaml
-
 properties:
   "#input-processor-cells":
     type: int
     const: 0
     description: "Number of cells in input processor specifier"
+
+  track-remainders:
+    type: boolean
+    description: "Whether to track remainders"
 
   deadzone:
     type: int
