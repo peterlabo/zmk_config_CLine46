@@ -73,5 +73,9 @@ manifest:
     - name: zmk-feature-web-firmware-updater
       remote: peterlabo
       revision: main
+    - name: zmk-west-commands
+      remote: cormoran
+      revision: main
+      import: true
   self:
     path: config
