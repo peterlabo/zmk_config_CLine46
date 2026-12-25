@@ -1,0 +1,44 @@
+name: Virtual Test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "config/**"
+      - "boards/**"
+      - "tests/**"
+      - ".github/workflows/virtual-test.yml"
+
+jobs:
+  virtual-test:
+    runs-on: ubuntu-latest
+    container:
+      image: zmkfirmware/zmk-build-arm:stable
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          path: zmk-config
+
+      - name: Checkout ZMK
+        uses: actions/checkout@v4
+        with:
+          repository: zmkfirmware/zmk
+          ref: main
+          path: zmk
+
+      - name: Init west workspace
+        working-directory: zmk
+        run: |
+          west init -l app/
+          west update --fetch-opt=--filter=tree:0
+          west zephyr-export
+
+      - name: Install Python dependencies
+        run: |
+          pip install -r zmk/zephyr/scripts/requirements-base.txt
+
+      - name: Run virtual tests
+        working-directory: zmk-config
+        run: |
+          python3 tests/virtual/run_virtual_tests.py --verbose
