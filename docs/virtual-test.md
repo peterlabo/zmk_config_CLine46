@@ -1,60 +1,87 @@
-# 仮想テスト整備
+# 仮想テスト
 
-実機なしで「LTO で機能が消えていないか」「Studio RPC が応答するか」を
-確認するための仕組み。2026-12-26 整備。
+実機なしで確認できる範囲を全て含める。2026-12-26 整備・拡張。
+push のたびに CI で実行され、失敗すると Actions が赤くなる。
+ファームウェアのビルドと公開は別ワークフローで止まらない。
 
-## 1. ELF シンボル／文字列確認
+## 確認範囲
 
-`scripts/check_elf_symbols.py`
+| 対象 | 方法 |
+|---|---|
+| キーマップ整合 | `scripts/check_keymap.py`（全レイヤー 46 バインド、物理レイアウト、変換表、Esc コンボ、studio_unlock） |
+| LTO で機能が消えていないか | `scripts/check_elf_symbols.py`（サブシステム ID と平滑化プロセッサの文字列・シンボル） |
+| 起動・デバイス情報・ロック状態 | Renode 右手単体、USB CDC で Studio RPC |
+| サブシステム一覧 | 同上。13 件以上と既知 ID 8 件 |
+| キーマップ読み取り | 同上。7 レイヤー以上、全て 46 バインド |
+| 物理レイアウト | 同上。46 キー |
+| behavior 一覧と詳細 | 同上 |
+| マクロ一覧 | 同上。件数と最大サイズ |
+| コンボ一覧 | 同上。Esc（位置 0 1、有効）のデフォルト |
+| スクロール等の入力プロセッサ設定 | 同上。2 件以上、1/8 倍・両軸反転のスクロール用を含む |
+| 接続情報 | 同上。BLE プロファイル、出力優先、分割情報、OS 判定状態 |
+| キー入力イベント | 同上。チャーリープレックスの 1 ピンを保持し、RTT の position ログを確認 |
+| 左右リレー | Renode 左右 BLE 分割。暗号化リンク確立、分割情報で左手接続済み、左手キー入力が中央で処理されること |
 
-- 必須文字列（確認済みサブシステム ID 7 件、平滑化プロセッサ 3 件）が
-  ELF / UF2 内に残っているか確認。欠ければ exit 1。
-- ELF では nm / readelf のシンボルも表示（LTO の改名があり得るため警告止まり）。
-- 診断系と settings-rpc は ID 未確認のため、検出候補の報告のみ。
-  ID が判明したら `RIGHT_REQUIRED_STRINGS` に追加する。
+書き込み系（キーマップ変更、マクロ作成、設定変更、ペアリング解除、
+ファームウェア更新開始）は行わない。読み取りとキー入力のみ。
 
-現行 CI（`build-user-config.yml` 再利用）への追加可否:
+診断系（device-info / watchdog / kscan-diagnostics / input-stream /
+fast-keymap）と Web 更新は proto が手元に無いため、サブシステム一覧への
+存在確認まで。Custom Settings の一覧は通知ストリーム形式のため対象外。
 
-- 再利用ワークフローは UF2 しか artifact に出さず、ELF は取れない。
-- ただし文字列確認は UF2 でも可能（ペイロードに文字列が残る）。
-  既存 artifact の UF2 に対してスクリプトを回すジョブなら追加できる。
-- シンボルまで見たい場合は、別ジョブで自前ビルドが必要。
-  `docs/virtual-test-workflow.yml` はその形（ビルド＋確認＋Renode）。
+## 構成
 
-## 2. Renode サブシステム一覧取得
+- `tests/renode/cline46_harness.py` 共通ハーネス（起動、Studio RPC
+  クライアント、カスタム proto 読み込み、キー注入）
+- `tests/renode/studio_rpc_test.py` 右手単体の全読み取り
+- `tests/renode/split_relay_test.py` 左右 BLE 分割リレー（最大 3 回試行）
+- `tests/renode/subsystem_list_test.py` 一覧だけの最小ケース
+- `tests/renode/renode-test.conf` テスト用ビルドの追加設定
+- `scripts/check_keymap.py` / `scripts/check_elf_symbols.py` 静的確認
+- `docs/virtual-test-workflow.yml` ワークフロー案
 
-`tests/renode/subsystem_list_test.py`
+## テスト用ビルド
 
-- cormoran `zmk-west-commands` の `west zmk-renode-test` を使う。
-- usb モードで右手実機イメージ（studio-rpc-usb-uart）を起動し、
-  スモーク（起動・キー入力・GetDeviceInfo）の後に
-  `list_custom_subsystems` で一覧を取得、件数 13 以上と既知 ID の
-  存在を確認する。アンロック不要。
-- 有線分割（wired-split）は専用シールド前提で CLine46 実機イメージを
-  そのまま使えないため、まず usb モードを載せる。左右リレーまで
-  見たい場合はテスト用シールド＋モジュール設定の別ビルドが要る。
+実機用イメージそのままでは、secured RPC の読み取りにアンロックが要り、
+キー位置ログも出ない。`renode-test.conf` を `EXTRA_CONF_FILE` で足す。
 
-前提:
+- RTT ログ（キー位置・分割リンク状態の観測）
+- Studio ロック無効（実機のアンロックキーに相当）
+- DLE 上限 27（Renode の無線モデルが 31 バイト超の PDU を切り捨てる）
 
-- `config/west.yml` に `zmk-west-commands`（import: true）を追加。
-  west コマンド提供のみで、ファームウェアには入らない。
-- CI では `cormoran/zmk-west-commands/.github/actions/zmk-renode-test@main`
-  が Renode と protobuf/protoc を用意する。
-- ローカル実行には west ワークスペースと Renode が必要（この VM には未導入）。
+LTO 等の本番設定はそのまま含まれる。テスト用イメージは焼かない。
 
-## 適用手順（未実施）
+ハーネスのスモークは使わない（`--skip-smoke`）。キー入力スモークが
+kscan-gpio-direct の position 0 前提で、チャーリープレックスの
+CLine46 には合わないため。起動・接続・キー入力・RPC は自前テストで見る。
 
-1. `config/west.yml` に zmk-west-commands を追加してプッシュ。
+キー注入は gpios 5 番目（xiao_d 6 = P1.11）を保持する。この列のキーは
+左手では親指キー、右手では RGUI / RALT のみで、ブートローダーキーは
+含まれない。
+
+## BabbleSim について
+
+左右リレーは Renode の BLE 分割で確認する。実機イメージそのままを
+起動でき、テスト用キーマップやスナップショットの用意が要らない。
+BabbleSim は nrf52_bsim 用の別キーマップ・設定と、出力スナップショットの
+CI での合わせ込みが必要なため、現時点では入れていない。
+暗号は Renode の fake CCM（恒等変換）で、暗号強度の確認にはならない。
+
+## 適用手順
+
+1. `config/west.yml` への zmk-west-commands 追加（適用済み）。
 2. `docs/virtual-test-workflow.yml` をブラウザ経由で
-   `.github/workflows/virtual-test.yml` として配置。
-   artifact 名（build ディレクトリ名）は初回実行ログで確認して合わせる。
+   `.github/workflows/virtual-test.yml` として配置・更新。
 3. CI が緑になることを確認。赤ければログの原文で切り分ける。
+   初回は artifact 名、proto の場所、キー注入の効き具合の
+   合わせ込みが必要になり得る。
 
 ## できないこと
 
 - PMW3610 の感度・揺れ、ジェスチャー認識感度
 - 自己更新の QSPI 書き込み実挙動
-- BLE 実環境の MTU、beacio 経由の書き込み
+- BLE 実環境の MTU、接続間隔、beacio 経由の書き込み
 - 電池・LED・電源管理の実測
+- HID レポートの実出力（キー処理のログまで）
 
 これらは実機確認が本命のまま。

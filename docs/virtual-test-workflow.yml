@@ -1,20 +1,24 @@
-# 仮想テスト用ワークフロー案（未適用）
+# 仮想テスト用ワークフロー案
 #
 # 適用方法:
-#   1. config/west.yml の projects に次を追加する（west コマンド提供のみで
-#      ファームウェア自体には入らない）:
-#        - name: zmk-west-commands
-#          remote: cormoran
-#          revision: main
-#          import: true
-#   2. このファイルを .github/workflows/virtual-test.yml として配置する
-#      （ワークフローファイルはブラウザ経由でのみ変更可能）。
+#   このファイルを .github/workflows/virtual-test.yml として配置する
+#   （ワークフローファイルはブラウザ経由でのみ変更可能）。
+#   config/west.yml への zmk-west-commands 追加は適用済み。
 #
 # 内容:
-#   - 右手・左手をビルドし、ELF のシンボル／文字列確認
-#     （scripts/check_elf_symbols.py）で LTO による機能消失を検出
-#   - Renode usb モードで右手実機イメージを起動し、スモーク＋
-#     サブシステム一覧取得（tests/renode/subsystem_list_test.py）
+#   - キーマップ静的整合（scripts/check_keymap.py）
+#   - 右手・左手をテスト用設定（tests/renode/renode-test.conf）付きで
+#     ビルドし、ELF の文字列確認（scripts/check_elf_symbols.py）で
+#     LTO による機能消失を検出
+#   - Renode 右手単体: 起動・Studio RPC 全読み取り・キー入力
+#     （tests/renode/studio_rpc_test.py ほか）
+#   - Renode 左右 BLE 分割: リンク確立・左手キー入力のリレー
+#     （tests/renode/split_relay_test.py）
+#
+# スモーク（--skip-smoke で省略）を使わない理由:
+#   ハーネスのキー入力スモークは kscan-gpio-direct の position 0 前提で、
+#   チャーリープレックスの CLine46 実機イメージには合わない。
+#   起動・接続・キー入力・RPC は自前テストで確認する。
 
 name: Virtual Test
 
@@ -23,12 +27,15 @@ on: [push, pull_request, workflow_dispatch]
 jobs:
   virtual-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     container:
       image: zmkfirmware/zmk-build-arm:stable
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+
+      - name: Keymap static check
+        run: python3 scripts/check_keymap.py
 
       - name: West init / update
         run: |
@@ -37,25 +44,52 @@ jobs:
           west update --narrow
           west zephyr-export
 
-      - name: Build right and left
+      - name: Install Python + protoc dependencies
         run: |
-          west zmk-build . -af 'CLine46_R*' -d build
-          west zmk-build . -af 'CLine46_L*' -d build
+          apt_get() {
+            if command -v sudo >/dev/null 2>&1; then sudo apt-get "$@"; else apt-get "$@"; fi
+          }
+          if ! python3 -c "import google.protobuf" >/dev/null 2>&1; then
+            python3 -m pip install --quiet protobuf 2>/dev/null \
+              || pip3 install --quiet protobuf 2>/dev/null \
+              || { apt_get update -y && apt_get install -y --no-install-recommends python3-protobuf; }
+          fi
+          if ! command -v protoc >/dev/null 2>&1; then
+            apt_get update -y
+            apt_get install -y --no-install-recommends protobuf-compiler
+          fi
+          protoc --version
+
+      - name: Cache Renode install
+        uses: actions/cache@v4
+        with:
+          path: ~/.renode
+          key: renode-1.16.1-${{ runner.os }}
+
+      - name: Build right and left (test config)
+        run: |
+          west zmk-build . -af 'CLine46_R*' -d build \
+            --cmake-args " -DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/tests/renode/renode-test.conf"
+          west zmk-build . -af 'CLine46_L*' -d build \
+            --cmake-args " -DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/tests/renode/renode-test.conf"
           ls build/*/zephyr/zmk.elf
+          echo "RIGHT_ELF=$(ls build/*CLine46_R*/zephyr/zmk.elf | head -1)" >> "$GITHUB_ENV"
+          echo "LEFT_ELF=$(ls build/*CLine46_L*/zephyr/zmk.elf | head -1)" >> "$GITHUB_ENV"
 
       - name: Symbol check (right)
-        run: |
-          ELF=$(ls build/*CLine46_R*/zephyr/zmk.elf | head -1)
-          python3 scripts/check_elf_symbols.py "$ELF" --side right
+        run: python3 scripts/check_elf_symbols.py "$RIGHT_ELF" --side right
 
       - name: Symbol check (left)
-        run: |
-          ELF=$(ls build/*CLine46_L*/zephyr/zmk.elf | head -1)
-          python3 scripts/check_elf_symbols.py "$ELF" --side left
+        run: python3 scripts/check_elf_symbols.py "$LEFT_ELF" --side left
 
-      - name: Renode subsystem list (usb mode)
-        uses: cormoran/zmk-west-commands/.github/actions/zmk-renode-test@main
-        with:
-          mode: usb
-          elf-path: build/CLine46_R/zephyr/zmk.elf
-          tests: tests/renode
+      - name: Renode right half (Studio RPC + key input)
+        run: |
+          west zmk-renode-test tests/renode \
+            --host-link usb --split-link none \
+            --elf "$RIGHT_ELF" --skip-smoke
+
+      - name: Renode split relay (BLE)
+        run: |
+          west zmk-renode-test tests/renode \
+            --host-link usb --split-link ble \
+            --elf "$RIGHT_ELF" --peripheral-elf "$LEFT_ELF" --skip-smoke
