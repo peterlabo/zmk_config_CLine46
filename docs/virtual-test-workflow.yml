@@ -15,6 +15,14 @@
 #   - Renode 左右 BLE 分割: リンク確立・左手キー入力のリレー
 #     （tests/renode/split_relay_test.py）
 #
+# native_sim テストは入れない。確認範囲は Renode 実機イメージ＋
+# シンボル確認＋キーマップ静的整合で足り、native_sim 用の
+# native_sim.conf / overlay を用意する意味がない。
+# そのためビルドは `west zmk-build .` としない。リポジトリ直下を
+# 渡すとモジュールとして扱われ、tests/renode が native_sim テスト
+# ケースと誤認されて overlay parse error / native_sim.conf not found
+# で落ちる。config ディレクトリ＋直下の build.yaml を明示する。
+#
 # スモーク（--skip-smoke で省略）を使わない理由:
 #   ハーネスのキー入力スモークは kscan-gpio-direct の position 0 前提で、
 #   チャーリープレックスの CLine46 実機イメージには合わない。
@@ -68,9 +76,9 @@ jobs:
 
       - name: Build right and left (test config)
         run: |
-          west zmk-build . -af 'CLine46_R*' -d build \
+          west zmk-build config --build-yaml build.yaml -af 'CLine46_R*' -d build \
             --cmake-args " -DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/tests/renode/renode-test.conf"
-          west zmk-build . -af 'CLine46_L*' -d build \
+          west zmk-build config --build-yaml build.yaml -af 'CLine46_L*' -d build \
             --cmake-args " -DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/tests/renode/renode-test.conf"
           ls build/*/zephyr/zmk.elf
           echo "RIGHT_ELF=$(ls build/*CLine46_R*/zephyr/zmk.elf | head -1)" >> "$GITHUB_ENV"
