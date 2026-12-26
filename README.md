@@ -39,13 +39,24 @@
   - 下→右でタブを閉じる、下→左で新規タブ
 - OS 自動判定を追加
   （[cormoran/zmk-feature-os-detection](https://github.com/cormoran/zmk-feature-os-detection)）
-  - Windows 接続時のみジェスチャーとスクリーンショット／ロックを Windows 用へ切り替え
   - 判定が外れる場合は DYA Studio の Connection 画面でプロファイルごとに固定
+- デフォルトレイヤーを追加
+  （[cormoran/zmk-feature-default-layer](https://github.com/cormoran/zmk-feature-default-layer)）
+  - 接続先（USB／BLEプロファイル）ごと、または OS ごとに常時有効レイヤーを切り替え
+  - 設定は DYA Studio の Connection 画面。各接続先を「OS detection」にし、
+    OS 別設定で Windows にレイヤー6、それ以外にレイヤー0を割り当てる
+  - レイヤー6有効時は中クリック長押しのジェスチャーと
+    スクリーンショット／ロックが Windows 用へ切り替わる（条件付きレイヤー）
+  - レイヤー3上段、OUT_USB の右2キーで現在の接続先のデフォルトを
+    レイヤー0／レイヤー6へ直接切り替え可能（`&df DF_SEL`）
+  - レイヤー1〜5はモーメンタリー／条件付きレイヤーのため
+    デフォルトには設定しない
 - キーマップ変更
   - レイヤー0は現行配置、レイヤー1は数字／記号（下段左端にバッククォートとバックスラッシュ）
   - レイヤー2（中クリック長押し）：ロック、明るさ、スクリーンショット、メディア、
     矢印、Home／End／PageUp／PageDown
   - レイヤー3（スクロール／BT）：BT 切り替え、OUT_USB（BT4 の上）、
+    デフォルトレイヤー切り替え（OUT_USB の右2キー）、
     ブートローダーキー（左右端の上から3番目、押した側に効く）
   - 内部用レイヤーを含め全7レイヤー
 - 無操作1分でアイドル、無操作2時間でスリープ

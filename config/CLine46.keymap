@@ -8,6 +8,7 @@
 #include <dt-bindings/zmk/outputs.h>
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/pointing.h>
+#include <dt-bindings/zmk_behavior_default_layer/default_layer.h>
 
 / {
     // Runtime Combo のコンパイル時デフォルト。
@@ -83,7 +84,7 @@
 
         SCROLL {
             bindings = <
-&bt BT_CLR       &trans   &out OUT_USB   &trans         &trans         &trans                                &trans   &trans   &trans   &trans   &trans   &trans
+&bt BT_CLR       &trans   &out OUT_USB   &df DF_SEL 0   &df DF_SEL 6   &trans                                &trans   &trans   &trans   &trans   &trans   &trans
 &bt BT_CLR_ALL   &trans   &bt BT_SEL 4   &trans         &trans         &trans                                &trans   &trans   &trans   &trans   &trans   &trans
 &bootloader      &trans   &bt BT_SEL 1   &bt BT_SEL 2   &bt BT_SEL 3   &trans                                &trans   &trans   &trans   &trans   &trans   &bootloader
                  &trans   &bt BT_SEL 0   &trans         &trans         &trans   &trans      &studio_unlock   &trans                     &trans   &trans  
@@ -111,8 +112,9 @@
         };
 
 
-        // OS自動判定がWindows接続中ずっと有効化するレイヤー。
-        // 通常入力を上書きしないよう全て透過にする
+        // Windows用デフォルトレイヤー。デフォルトレイヤー設定で
+        // Windows接続時に常時有効化する。通常入力を上書きしないよう
+        // 全て透過にし、差し替えは条件付きレイヤー5側で行う
         windows_overlay {
             bindings = <
 &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans

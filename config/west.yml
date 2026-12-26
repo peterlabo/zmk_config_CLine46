@@ -50,6 +50,12 @@ manifest:
     - name: zmk-feature-os-detection
       remote: cormoran
       revision: main
+    # デフォルトレイヤー（接続先／OSごとのデフォルトレイヤー、DYA Studio対応版）
+    # RPC・OS連携は main 未収録のため dya2 参照構成と同じブランチを使う
+    - name: zmk-feature-default-layer
+      remote: cormoran
+      revision: codex/custom-rpc-rewrite
+      import: true
     - name: zmk-mouse-gesture
       remote: kot149
       revision: v1
