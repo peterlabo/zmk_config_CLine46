@@ -1,31 +1,38 @@
 # =====================================================================
-# 仮想テスト用 GitHub Actions ワークフロー（案）
+# 仮想テスト用 GitHub Actions ワークフロー案
 #
 # このファイルは docs/ に置かれた案です。有効化するには
 # .github/workflows/virtual-test.yml へコピーしてください。
 #
-# 目的：
-#   実機（nice!nano v2）へ書き込む前に、キーマップとボード定義が
-#   正しくビルドできること、さらに Renode 上でファームウェアが
-#   起動しシリアルログを出すことを CI で確認する。
+# 目的:
+#   実機 (Seeed XIAO BLE / nRF52840) へ書き込む前に、キーマップと
+#   ボード定義が正しくビルドできること、さらに Renode 上で
+#   ファームウェアが起動しシリアルログを出すことを CI で確認する。
 #
-# 流れ：
+# 流れ:
 #   1. この設定リポジトリを zmk-config としてチェックアウト
+#      (ボード定義 CLine46_L / CLine46_R は config/boards/shields/)
 #   2. scripts/check_keymap.py でキーマップ構造を静的チェック
-#   3. ZMK 本体をチェックアウトし west ワークスペースを初期化
-#   4. cline46_left / cline46_right を nice_nano_v2 向けに、
-#      tests/renode/renode.conf（シリアルログ有効化）を追加してビルド
+#   3. west init は本リポジトリの config/ をマニフェストに使う
+#      (build.yml と同じ方式)。zmk 本体は west update で取得され、
+#      zmk/app がビルド対象。
+#   4. xiao_ble//zmk + CLine46_L / CLine46_R をビルド
+#      (tests/renode/renode.conf でシリアルログを有効化)
 #   5. ELF に必要なシンボルが含まれるか確認
 #   6. tests/renode の Renode テストを実行
 #
-# 注意：
-#   - west init は ZMK 本体の app/ をマニフェストに使う想定。
-#     config/west.yml を使う構成へ変えたら init 引数を見直すこと。
+# 注意:
+#   - board 名 xiao_ble//zmk は ZMK のハードウェア仕様表記
+#     (build.yaml / build.yml と同じ)。
+#   - ZMK_CONFIG は絶対パスで渡す。相対パスだと west の作業
+#     ディレクトリ基準で解決され、config/boards が見つからない。
+#   - EXTRA_CONF_FILE は ZMK_CONFIG ディレクトリ内のファイル名
+#     として解決されるため、renode.conf は config/ 直下に置く。
+#     tests/renode/renode.conf はその原本。
 #   - Renode は nRF52840 のエミュレーションであり、Bluetooth や
 #     実機固有ドライバは完全には検証できない。
-#   - renode.conf のパスを変えたら EXTRA_CONF_FILE も合わせること。
 #
-# トリガー：手動実行と、config / boards / tests / scripts /
+# トリガー: 手動実行と、config / tests / scripts /
 #           ワークフロー自体の変更を含む push
 # =====================================================================
 name: Virtual Test
@@ -35,7 +42,6 @@ on:
   push:
     paths:
       - "config/**"
-      - "boards/**"
       - "tests/**"
       - "scripts/**"
       - ".github/workflows/virtual-test.yml"
@@ -46,58 +52,85 @@ jobs:
     container:
       image: zmkfirmware/zmk-build-arm:stable
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
+      - name: Checkout config repo
+        uses: actions/checkout@v4
         with:
           path: zmk-config
 
-      - name: Validate keymap structure (static check)
-        run: |
-          python3 zmk-config/scripts/check_keymap.py zmk-config/config/cline46.keymap
+      - name: Static keymap check
+        run: python3 zmk-config/scripts/check_keymap.py
 
-      - name: Checkout ZMK
-        uses: actions/checkout@v5
+      - name: Cache west modules
+        uses: actions/cache@v4
         with:
-          repository: zmkfirmware/zmk
-          ref: main
-          path: zmk
+          path: |
+            modules/
+            tools/
+            zephyr/
+            bootloader/
+            zmk/
+          key: ${{ runner.os }}-build-${{ hashFiles('zmk-config/config/west.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-build-
 
-      - name: Init west workspace
-        working-directory: zmk
+      - name: West init
         run: |
-          west init -l app/
+          west init -l zmk-config/config
           west update
           west zephyr-export
 
-      - name: Build firmware for Renode (left)
-        working-directory: zmk
-        run: |
-          west build -s app -b nice_nano_v2 -d build/renode_left -- \
-            -DSHIELD=cline46_left \
-            -DZMK_CONFIG=${{ github.workspace }}/zmk-config/config \
-            -DBOARD_ROOT=${{ github.workspace }}/zmk-config \
-            -DEXTRA_CONF_FILE=${{ github.workspace }}/zmk-config/tests/renode/renode.conf
+      - name: Copy renode.conf into config dir
+        run: cp zmk-config/tests/renode/renode.conf zmk-config/config/renode.conf
 
-      - name: Build firmware for Renode (right)
-        working-directory: zmk
+      - name: Build left half
         run: |
-          west build -s app -b nice_nano_v2 -d build/renode_right -- \
-            -DSHIELD=cline46_right \
-            -DZMK_CONFIG=${{ github.workspace }}/zmk-config/config \
-            -DBOARD_ROOT=${{ github.workspace }}/zmk-config \
-            -DEXTRA_CONF_FILE=${{ github.workspace }}/zmk-config/tests/renode/renode.conf
+          west build -p -s zmk/app -b xiao_ble//zmk -d build/left -- \
+            -DSHIELD=CLine46_L \
+            -DZMK_CONFIG="$GITHUB_WORKSPACE/zmk-config/config" \
+            -DEXTRA_CONF_FILE=renode.conf
 
-      - name: Check ELF symbols for Renode
-        working-directory: zmk
+      - name: Build right half
         run: |
-          ls -lh build/renode_left/zephyr/zmk.elf build/renode_right/zephyr/zmk.elf
-          arm-none-eabi-nm build/renode_left/zephyr/zmk.elf | grep -E "main|zmk" | head -20
+          west build -p -s zmk/app -b xiao_ble//zmk -d build/right -- \
+            -DSHIELD=CLine46_R \
+            -DZMK_CONFIG="$GITHUB_WORKSPACE/zmk-config/config" \
+            -DEXTRA_CONF_FILE=renode.conf
+
+      - name: Check ELF symbols
+        run: |
+          for half in left right; do
+            echo "== $half =="
+            arm-zephyr-eabi-nm build/$half/zephyr/zmk.elf | grep -E " (main|zmk_keymap_apply_position_state)$"
+          done
+
+      - name: Install Renode
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends wget ca-certificates python3-pip python3-venv
+          wget -q https://github.com/renode/renode/releases/download/v1.15.3/renode-1.15.3.linux-portable-dotnet.tar.gz -O /tmp/renode.tar.gz
+          mkdir -p /opt/renode
+          tar -xzf /tmp/renode.tar.gz -C /opt/renode --strip-components=1
+          echo "/opt/renode" >> "$GITHUB_PATH"
+          python3 -m venv /tmp/renode-venv
+          /tmp/renode-venv/bin/pip install -r zmk-config/tests/renode/requirements.txt
+          echo "/tmp/renode-venv/bin" >> "$GITHUB_PATH"
 
       - name: Run Renode tests
-        working-directory: zmk-config
+        env:
+          ZMK_LEFT_ELF: ${{ github.workspace }}/build/left/zephyr/zmk.elf
+          ZMK_RIGHT_ELF: ${{ github.workspace }}/build/right/zephyr/zmk.elf
         run: |
-          if [ -d tests/renode ]; then
-            python3 -m pytest tests/renode/ -v
-          else
-            echo "No Renode tests directory, skipping"
-          fi
+          renode-test \
+            --variable ZMK_LEFT_ELF:"$ZMK_LEFT_ELF" \
+            --variable ZMK_RIGHT_ELF:"$ZMK_RIGHT_ELF" \
+            zmk-config/tests/renode/virtual_test.robot
+
+      - name: Upload firmware artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: virtual-test-firmware
+          path: |
+            build/left/zephyr/zmk.uf2
+            build/right/zephyr/zmk.uf2
+          if-no-files-found: ignore
