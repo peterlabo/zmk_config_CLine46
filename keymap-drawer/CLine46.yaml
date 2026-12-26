@@ -103,9 +103,9 @@ layers:
   - {t: ▽, type: trans}
   - PREV
   - PLAY PAUSE
-  - NEXT
-  - MUTE
-  - VOL DN
+  - '&mkp MB1'
+  - '&mkp MB2'
+  - '&mkp MB3'
   - VOL UP
   - {t: ▽, type: trans}
   - HOME
