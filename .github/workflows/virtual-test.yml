@@ -1,32 +1,33 @@
-# 仮想テスト用ワークフロー案
+# =====================================================================
+# 仮想テスト用 GitHub Actions ワークフロー（案）
 #
-# 実機に書き込む前に、キーマップの構造とビルド可能性、さらに
-# Renode 上での起動を CI で確認するためのワークフロー案です。
-# 実際に有効化する場合は、このファイルを
+# このファイルは docs/ に置かれた案です。有効化するには
 # .github/workflows/virtual-test.yml へコピーしてください。
 #
-# 処理の流れ:
-#   1. この設定リポジトリ (zmk-config) をチェックアウトする
-#   2. scripts/check_keymap.py でキーマップ構造を静的チェックする
-#   3. ZMK 本体をチェックアウトし、west ワークスペースを初期化する
-#   4. shield=cline46_left / cline46_right で nice_nano_v2 向けに、
-#      renode.conf を追加してビルドする (シリアルログ有効化)
-#   5. ELF に Renode 実行に必要なシンボルが含まれるか確認する
-#   6. tests/renode 配下の Renode テストを実行する
+# 目的：
+#   実機（nice!nano v2）へ書き込む前に、キーマップとボード定義が
+#   正しくビルドできること、さらに Renode 上でファームウェアが
+#   起動しシリアルログを出すことを CI で確認する。
 #
-# 注意:
-#   - west init は ZMK 本体の app/ をマニフェストとして使う想定です。
-#     config/west.yml を使う構成に変更した場合は init の引数を見直してください。
-#   - Renode は nRF52840 をエミュレートしますが、実機固有のドライバや
-#     Bluetooth まわりは完全には検証できません。キーマップ層と
-#     起動シーケンスの確認が目的です。
-#   - renode.conf は tests/renode/renode.conf を想定しています。
-#     パスを変更した場合は EXTRA_CONF_FILE の指定を合わせて直してください。
+# 流れ：
+#   1. この設定リポジトリを zmk-config としてチェックアウト
+#   2. scripts/check_keymap.py でキーマップ構造を静的チェック
+#   3. ZMK 本体をチェックアウトし west ワークスペースを初期化
+#   4. cline46_left / cline46_right を nice_nano_v2 向けに、
+#      tests/renode/renode.conf（シリアルログ有効化）を追加してビルド
+#   5. ELF に必要なシンボルが含まれるか確認
+#   6. tests/renode の Renode テストを実行
 #
-# トリガー:
-#   - 手動実行 (workflow_dispatch)
-#   - config / boards / tests / scripts / ワークフロー自体の変更を含む push
-
+# 注意：
+#   - west init は ZMK 本体の app/ をマニフェストに使う想定。
+#     config/west.yml を使う構成へ変えたら init 引数を見直すこと。
+#   - Renode は nRF52840 のエミュレーションであり、Bluetooth や
+#     実機固有ドライバは完全には検証できない。
+#   - renode.conf のパスを変えたら EXTRA_CONF_FILE も合わせること。
+#
+# トリガー：手動実行と、config / boards / tests / scripts /
+#           ワークフロー自体の変更を含む push
+# =====================================================================
 name: Virtual Test
 
 on:
