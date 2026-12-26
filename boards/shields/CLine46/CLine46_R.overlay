@@ -92,6 +92,20 @@
         <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,       //X軸反転
         <&zip_trackball_smoothing>;
 
+    // スクロール。レイヤー3（/長押し）とレイヤー9（ジェスチャー／
+    // オートマウスレイヤーのO位置長押し）のどちらでも有効。
+    // ジェスチャー／オートマウス有効中でもスクロールを優先させるため
+    // 子ノードの先頭に置く（最初に一致した子ノードだけが使われる）。
+    // スクロール設定は DYA Studio から変更できる
+    // scroll_runtime_input_processor に集約する
+    scroller {
+        layers = <3 9>;
+        input-processors =
+            <&zip_scroll_smoothing>,
+            <&zip_xy_to_scroll_mapper>,                         //スクロールモードに変更
+            <&scroll_runtime_input_processor>;
+    };
+
     // 手動ジェスチャー（中クリック長押し、レイヤー2＋条件付きレイヤー7/8）。
     // Windows接続時はレイヤー7と8が同時に有効になるため、Windows用を先に置く。
     // ジェスチャー認識中はカーソル移動を止める（suppress-movement）
@@ -128,16 +142,6 @@
             <&mouse_runtime_input_processor>,
             <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
             <&zip_trackball_smoothing>;
-    };
-
-    scroller {
-        layers = <3>;
-        // スクロール設定は DYA Studio から変更できる
-        // scroll_runtime_input_processor に集約する
-        input-processors =
-            <&zip_scroll_smoothing>,
-            <&zip_xy_to_scroll_mapper>,                         //スクロールモードに変更
-            <&scroll_runtime_input_processor>;
     };
 
     // 数字／記号レイヤー中はオートマウスを有効化しない

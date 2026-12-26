@@ -97,10 +97,10 @@
 
 
         // オートマウス用（Mac）。トラックボール移動で自動有効化。
-        // I/O/P位置が左／中／右クリック
+        // I/O/P位置が左／中／右クリック。O長押しでスクロール（レイヤー9）
         gesture_mac {
             bindings = <
-&trans   &trans   &trans         &trans         &trans         &trans                        &trans   &trans   &mkp MB1 &mkp MB2 &mkp MB3 &trans
+&trans   &trans   &trans         &trans         &trans         &trans                        &trans   &trans   &mkp MB1 &lt_mouse 9 MB2 &mkp MB3 &trans
 &trans   &trans   &trans         &trans         &trans         &trans                        &trans   &trans   &trans   &trans   &trans   &trans
 &trans   &trans   &trans         &trans         &trans         &trans                        &trans   &trans   &trans   &trans   &trans   &trans
          &trans   &trans         &trans         &trans         &trans   &trans      &trans   &trans                     &trans   &trans 
@@ -110,10 +110,11 @@
 
         // オートマウス用（Windows）。トラックボール移動で自動有効化。
         // ロック／スクリーンショットの上書きは、自動有効化中の誤爆を
-        // 避けるため手動用レイヤー8側にのみ置く
+        // 避けるため手動用レイヤー8側にのみ置く。
+        // I/O/P位置が左／中／右クリック。O長押しでスクロール（レイヤー9）
         gesture_win {
             bindings = <
-&trans   &trans &trans &trans &trans &trans                        &trans   &trans   &mkp MB1 &mkp MB2 &mkp MB3 &trans
+&trans   &trans &trans &trans &trans &trans                        &trans   &trans   &mkp MB1 &lt_mouse 9 MB2 &mkp MB3 &trans
 &trans   &trans   &trans   &trans   &trans   &trans                        &trans   &trans   &trans   &trans   &trans   &trans
 &trans   &trans   &trans   &trans   &trans   &trans                        &trans   &trans   &trans   &trans   &trans   &trans
          &trans   &trans   &trans   &trans   &trans   &trans      &trans   &trans                     &trans   &trans       
@@ -135,10 +136,11 @@
 
 
         // 手動ジェスチャー用（Mac）。中クリック長押し（レイヤー2）で
-        // 条件付きレイヤーにより有効化。I/O/P位置が左／中／右クリック
+        // 条件付きレイヤーにより有効化。I/O/P位置が左／中／右クリック。
+        // O長押しでスクロール（レイヤー9）
         gesture_mac_manual {
             bindings = <
-&trans   &trans   &trans         &trans         &trans         &trans                        &trans   &trans   &mkp MB1 &mkp MB2 &mkp MB3 &trans
+&trans   &trans   &trans         &trans         &trans         &trans                        &trans   &trans   &mkp MB1 &lt_mouse 9 MB2 &mkp MB3 &trans
 &trans   &trans   &trans         &trans         &trans         &trans                        &trans   &trans   &trans   &trans   &trans   &trans
 &trans   &trans   &trans         &trans         &trans         &trans                        &trans   &trans   &trans   &trans   &trans   &trans
          &trans   &trans         &trans         &trans         &trans   &trans      &trans   &trans                     &trans   &trans
@@ -149,13 +151,28 @@
         // 手動ジェスチャー用（Windows）。レイヤー2＋Windows（レイヤー6）の
         // ときだけ有効（conditional_layers参照）。スクリーンショットと
         // ロックをWindows用ショートカットへ差し替え、I/O/P位置が
-        // 左／中／右クリック
+        // 左／中／右クリック。O長押しでスクロール（レイヤー9）
         gesture_win_manual {
             bindings = <
-&kp LG(L) &trans &trans &trans &kp LG(LS(S)) &trans                        &trans   &trans   &mkp MB1 &mkp MB2 &mkp MB3 &trans
+&kp LG(L) &trans &trans &trans &kp LG(LS(S)) &trans                        &trans   &trans   &mkp MB1 &lt_mouse 9 MB2 &mkp MB3 &trans
 &trans   &trans   &trans   &trans   &trans   &trans                        &trans   &trans   &trans   &trans   &trans   &trans
 &trans   &trans   &trans   &trans   &trans   &trans                        &trans   &trans   &trans   &trans   &trans   &trans
          &trans   &trans   &trans   &trans   &trans   &trans      &trans   &trans                     &trans   &trans
+            >;
+        };
+
+
+        // スクロール専用。ジェスチャー／オートマウスレイヤー（4/5/7/8）の
+        // O位置（中クリック）長押しで有効化し、離すと解除。
+        // レイヤー3はBT／ブートローダーキーを持つため流用せず、
+        // 誤爆を避けて全て透過にする。トラックボールのスクロール変換は
+        // overlayのscroller子ノード（layers=<3 9>）で行う
+        scroll_hold {
+            bindings = <
+&trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
+       &trans &trans &trans &trans &trans &trans  &trans &trans              &trans &trans
             >;
         };
     };
