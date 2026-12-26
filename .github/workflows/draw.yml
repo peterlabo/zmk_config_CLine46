@@ -7,16 +7,74 @@ on:
       - "config/CLine46.keymap"
       - "config/CLine46.json"
 
+# Serialize runs so two drawings never push to the same branch at once.
+concurrency:
+  group: draw-keymap-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   draw:
     uses: caksoylar/keymap-drawer/.github/workflows/draw-zmk.yml@f9cf9d3677368a7fb1dc505c51b8156fafa66fe2
     permissions:
-      contents: write
+      contents: read
     with:
       commit_message: "[Draw] ${{ github.event.head_commit.message || 'Update keymap drawing' }}"
       amend_commit: false
       keymap_patterns: "config/*.keymap"
       json_path: "config"
-      config_path: "keymap_drawer.config.yaml" # config file, ignored if not exists
+      config_path: "keymap_drawer.config.yaml"
       output_folder: "keymap-drawer"
-      destination: "both"
+      # Do not let the reusable workflow push: it pushes from the
+      # triggering commit, which fails with non-fast-forward when the
+      # branch has advanced in the meantime. The commit job below
+      # pushes onto the latest branch tip instead.
+      destination: "artifact"
+
+  commit:
+    needs: draw
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout latest branch tip
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Download drawings
+        uses: actions/download-artifact@v4
+        with:
+          name: drawings
+          path: keymap-drawer
+
+      - name: Commit and push (rebase and retry on non-fast-forward)
+        env:
+          BRANCH: ${{ github.ref_name }}
+          HEAD_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add keymap-drawer
+          if git diff --cached --quiet; then
+            echo "Keymap drawing is already up to date; nothing to commit."
+            exit 0
+          fi
+          git commit -m "[Draw] ${HEAD_MESSAGE:-Update keymap drawing}"
+          for attempt in 1 2 3 4 5; do
+            if git push origin "HEAD:$BRANCH"; then
+              exit 0
+            fi
+            echo "Push rejected (attempt $attempt); rebasing onto latest $BRANCH and retrying."
+            git fetch origin "$BRANCH"
+            if ! git rebase "origin/$BRANCH"; then
+              # Keep the freshly generated drawing on conflict. If the
+              # keymap changed meanwhile, that push triggers its own
+              # Draw Keymap run, which regenerates from the newest keymap.
+              git checkout --theirs -- keymap-drawer || true
+              git add keymap-drawer
+              GIT_EDITOR=true git rebase --continue || git rebase --skip
+            fi
+            sleep 5
+          done
+          git push origin "HEAD:$BRANCH"
