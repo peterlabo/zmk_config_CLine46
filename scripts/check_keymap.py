@@ -9,7 +9,11 @@
   - Esc コンボ（位置 0 1）と studio_unlock が存在
 
 使い方:
-    python3 scripts/check_keymap.py [リポジトリルート]
+    python3 scripts/check_keymap.py [リポジトリルート | config | キーマップファイル]
+
+引数なしはスクリプト位置からルートを決める。キーマップファイル
+（config/CLine46.keymap）を渡した場合は、その2つ上をルートとする。
+ファイル名の大文字小文字が違っていても、正しい config/CLine46.keymap を読む。
 """
 
 from __future__ import annotations
@@ -42,9 +46,25 @@ def count_bindings(block: str) -> int:
     return len(re.findall(r"&[A-Za-z_][\w]*", match.group(1)))
 
 
+def resolve_root(arg: str | None) -> Path:
+    if arg is None:
+        return Path(__file__).resolve().parent.parent
+    path = Path(arg)
+    if path.suffix.lower() == ".keymap":
+        # config/CLine46.keymap 形式。名前の大小は問わずルートだけ使う。
+        return path.parent.parent
+    if path.name == "config":
+        return path.parent
+    return path
+
+
 def main() -> int:
-    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent.parent
-    keymap = (root / "config/CLine46.keymap").read_text()
+    root = resolve_root(sys.argv[1] if len(sys.argv) > 1 else None)
+    keymap_path = root / "config/CLine46.keymap"
+    if not keymap_path.is_file():
+        print(f"失敗: {keymap_path} が無い", file=sys.stderr)
+        return 1
+    keymap = keymap_path.read_text()
     dtsi = (root / "boards/shields/CLine46/CLine46.dtsi").read_text()
     failures: list[str] = []
 
