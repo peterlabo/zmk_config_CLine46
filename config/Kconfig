@@ -5,3 +5,11 @@ config ZMK_TRACKBALL_SMOOTHING
 	depends on ZMK_POINTING
 	help
 	  Deadzone and weak smoothing for low-speed trackball movement.
+
+config CLINE46_DEFAULT_LAYER_SEED
+	bool "Seed default-layer initial values (OS detection, Windows layer 6)"
+	depends on ZMK_DEFAULT_LAYER && ZMK_CUSTOM_SETTINGS && ZMK_DEFAULT_LAYER_OS_DETECTION
+	help
+	  Register firmware initial values for zmk-feature-default-layer:
+	  unset endpoints resolve via OS detection and Windows uses layer 6.
+	  Persisted user settings are not overwritten.
