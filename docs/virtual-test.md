@@ -1,7 +1,7 @@
 # 仮想テスト
 
 実機なしで確認できる範囲を全て含める。2026-12-26 整備・拡張。
-push のたびに CI で実行され、失敗すると Actions が赤くなる。
+関係ファイルの push / PR で CI 実行され（concurrency で古い実行は取消）、失敗すると Actions が赤くなる。
 ファームウェアのビルドと公開は別ワークフローで止まらない。
 
 ## 確認範囲
@@ -34,7 +34,7 @@ fast-keymap）と Web 更新は proto が手元に無いため、サブシステ
 - `tests/renode/cline46_harness.py` 共通ハーネス（起動、Studio RPC
   クライアント、カスタム proto 読み込み、キー注入）
 - `tests/renode/studio_rpc_test.py` 右手単体の全読み取り
-- `tests/renode/split_relay_test.py` 左右 BLE 分割リレー（最大 3 回試行）
+- `tests/renode/split_relay_test.py` 左右 BLE 分割リレー（最大 2 回試行）
 - `tests/renode/subsystem_list_test.py` 一覧だけの最小ケース
 - `tests/renode/renode-test.conf` テスト用ビルドの追加設定
 - `scripts/check_keymap.py` / `scripts/check_elf_symbols.py` 静的確認
@@ -72,9 +72,14 @@ CI での合わせ込みが必要なため、現時点では入れていない�
 1. `config/west.yml` への zmk-west-commands 追加（適用済み）。
 2. `docs/virtual-test-workflow.yml` をブラウザ経由で
    `.github/workflows/virtual-test.yml` として配置・更新。
-3. CI が緑になることを確認。赤ければログの原文で切り分ける。
-   初回は artifact 名、proto の場所、キー注入の効き具合の
-   合わせ込みが必要になり得る。
+3. CI が緑になることを確認。赤ければ失敗時 artifact（ログ・.config・ELF）と
+   ログ原文で切り分ける。proto が見つからない等の環境不備は Skip ではなく
+   失敗になる。実行証跡（サブシステム一覧・分割リンク確立の出力）が
+   無い場合も失敗になる。
+4. 実配置ワークフローが nice_nano_v2 / cline46_left / renode.conf 等の
+   実機と異なる指定になっている場合は、本案で置き換える。実機は
+   xiao_ble//zmk、CLine46_L / CLine46_R、config/CLine46.keymap、
+   tests/renode/renode-test.conf。
 
 ## できないこと
 

@@ -12,7 +12,7 @@ BabbleSim ではなく Renode を使う理由: 実機イメージそのままを
 
 実行は west zmk-renode-test 経由（host-link usb / split-link ble）。
 テスト用ビルド（tests/renode/renode-test.conf 追加）前提。
-ペアリングは確率的に失敗し得るため、全体を最大 3 回試す。
+ペアリングは確率的に失敗し得るため、全体を最大 2 回試す。
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ class SplitRelayTest(unittest.TestCase):
         central_elf = Path(os.environ["ZMK_RENODE_ELF"])
         peripheral_elf = Path(peripheral)
         last_error: Exception | None = None
-        for attempt in range(1, 4):
+        for attempt in range(1, 3):
             split = None
             try:
                 split = ch.SplitSession(central_elf, peripheral_elf)

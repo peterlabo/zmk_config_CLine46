@@ -66,7 +66,7 @@ def find_studio_proto_dir() -> Path:
         for cand in parent.rglob("zmk-studio-messages/proto/zmk"):
             if cand.is_dir():
                 return cand
-    raise unittest.SkipTest(
+    raise AssertionError(
         "zmk-studio-messages の proto が見つからない。"
         "ZMK_STUDIO_PROTO_DIR で proto/zmk ディレクトリを指定すること"
     )
@@ -75,7 +75,7 @@ def find_studio_proto_dir() -> Path:
 def load_studio_pb2():
     pb2 = renode_harness.load_studio_pb2(find_studio_proto_dir())
     if "custom" not in pb2.Request.DESCRIPTOR.fields_by_name:
-        raise unittest.SkipTest("custom サブシステムの無い proto（上流イメージ）")
+        raise AssertionError("custom サブシステムの無い proto（上流イメージ）")
     return pb2
 
 
@@ -116,7 +116,7 @@ def load_custom_proto(name: str):
                 continue
             candidates.append(cand)
     if not candidates:
-        raise unittest.SkipTest(
+        raise AssertionError(
             f"{filename} が west ワークスペース内に見つからない"
             "（west update 済みのワークスペースで実行すること）"
         )
@@ -124,7 +124,7 @@ def load_custom_proto(name: str):
     out_dir = renode_harness.compile_protos([proto], include_dirs=[proto.parent])
     generated = sorted(out_dir.rglob("*_pb2.py"))
     if not generated:
-        raise unittest.SkipTest(f"{proto} の protoc 変換結果が無い")
+        raise AssertionError(f"{proto} の protoc 変換結果が無い")
     module_name = f"cline46_{name}_pb2"
     spec = importlib.util.spec_from_file_location(module_name, generated[0])
     module = importlib.util.module_from_spec(spec)
@@ -150,7 +150,7 @@ class DrainThread(threading.Thread):
                 return
             if chunk:
                 with self._lock:
-                    self.text += chunk
+                    self.text = (self.text + chunk)[-1_000_000:]
 
     def snapshot(self) -> str:
         with self._lock:
@@ -324,7 +324,7 @@ class SplitSession:
         studio = self.cdc[1] if dual_cdc else self.cdc[0]
         self.client = StudioClient(studio, load_studio_pb2())
 
-    def wait_split_link(self, timeout: float = 300.0) -> None:
+    def wait_split_link(self, timeout: float = 180.0) -> None:
         pattern = re.compile(r"Security changed.*level 2", re.DOTALL)
         if not self.peripheral_rtt.wait_for(pattern, timeout):
             tail = "\n".join(self.peripheral_rtt.snapshot().splitlines()[-25:])

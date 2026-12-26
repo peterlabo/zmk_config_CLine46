@@ -47,6 +47,15 @@ RIGHT_REQUIRED_STRINGS = [
 
 LEFT_REQUIRED_STRINGS = [
     "simplelab__web_fw_updater",
+    "cline46",
+]
+
+# 左手にあってはならない右手専用サブシステム（左右取り違え検出）。
+LEFT_FORBIDDEN_STRINGS = [
+    "cormoran__runtime_macro",
+    "cormoran__runtime_combo",
+    "cormoran__os_detection",
+    "zip_trackball_smoothing",
 ]
 
 # ID 未確認のサブシステム候補。見つかったものを報告する（失敗にはしない）。
@@ -89,6 +98,10 @@ def main() -> int:
     required = RIGHT_REQUIRED_STRINGS if args.side == "right" else LEFT_REQUIRED_STRINGS
 
     missing = [s for s in required if s not in strings]
+    forbidden = LEFT_FORBIDDEN_STRINGS if args.side == "left" else []
+    present_forbidden = [s for s in forbidden if s in strings]
+    for s in forbidden:
+        print(f"{'NG  ' if s in strings else 'OK  '} 禁止 {s}")
     for s in required:
         print(f"{'OK  ' if s in strings else 'MISS'} {s}")
 
@@ -115,8 +128,11 @@ def main() -> int:
                 if not hits:
                     print(f"  警告: {hint} を含むシンボルが無い（LTO の改名の可能性）")
 
-    if missing:
-        print(f"\n失敗: 必須文字列 {len(missing)} 件が無い: {missing}", file=sys.stderr)
+    if missing or present_forbidden:
+        print(
+            f"\n失敗: 必須文字列不足 {missing} / 禁止文字列混入 {present_forbidden}",
+            file=sys.stderr,
+        )
         return 1
     print("\n成功: 必須文字列は全て残っている")
     return 0

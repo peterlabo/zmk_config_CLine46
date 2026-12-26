@@ -5,99 +5,170 @@
 #   （ワークフローファイルはブラウザ経由でのみ変更可能）。
 #   config/west.yml への zmk-west-commands 追加は適用済み。
 #
-# 内容:
-#   - キーマップ静的整合（scripts/check_keymap.py）
-#   - 右手・左手をテスト用設定（tests/renode/renode-test.conf）付きで
-#     ビルドし、ELF の文字列確認（scripts/check_elf_symbols.py）で
-#     LTO による機能消失を検出
-#   - Renode 右手単体: 起動・Studio RPC 全読み取り・キー入力
-#     （tests/renode/studio_rpc_test.py ほか）
-#   - Renode 左右 BLE 分割: リンク確立・左手キー入力のリレー
-#     （tests/renode/split_relay_test.py）
+# 実機構成（build.yaml）と完全一致させる:
+#   board:   xiao_ble//zmk（nice_nano_v2 ではない）
+#   shield:  CLine46_R rgbled_adapter / CLine46_L rgbled_adapter
+#            （cline46_left 等の小文字・別名ではない）
+#   snippet: 右 studio-rpc-usb-uart / 左 web-firmware-updater-usb
+#   keymap:  config/CLine46.keymap（大文字小文字含め実ファイル名）
+#   追加設定: tests/renode/renode-test.conf（renode.conf ではない）
+# ビルドは west zmk-build の artifact フィルタに頼らず、build.yaml の
+# 指定を west build へ明示的に写す。ELF の場所も固定し、glob の
+# 先頭選択（左右取り違え・複数マッチの無言選択）をしない。
 #
-# native_sim テストは入れない。確認範囲は Renode 実機イメージ＋
-# シンボル確認＋キーマップ静的整合で足り、native_sim 用の
-# native_sim.conf / overlay を用意する意味がない。
-# そのためビルドは `west zmk-build .` としない。リポジトリ直下を
-# 渡すとモジュールとして扱われ、tests/renode が native_sim テスト
-# ケースと誤認されて overlay parse error / native_sim.conf not found
-# で落ちる。config ディレクトリ＋直下の build.yaml を明示する。
-#
-# スモーク（--skip-smoke で省略）を使わない理由:
-#   ハーネスのキー入力スモークは kscan-gpio-direct の position 0 前提で、
-#   チャーリープレックスの CLine46 実機イメージには合わない。
-#   起動・接続・キー入力・RPC は自前テストで確認する。
+# native_sim テストは入れない。リポジトリ直下を west zmk-build へ
+# 渡すとモジュール扱いになり tests/renode が native_sim テストケースと
+# 誤認されるため、その形も使わない。
+# スモークは --skip-smoke。kscan-gpio-direct 前提でチャーリープレックスの
+# CLine46 に合わないため。起動・接続・キー入力・RPC は自前テストで見る。
 
 name: Virtual Test
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+    paths:
+      - "boards/**"
+      - "config/**"
+      - "build.yaml"
+      - "zephyr/**"
+      - "scripts/**"
+      - "tests/**"
+      - "docs/virtual-test-workflow.yml"
+      - ".github/workflows/virtual-test.yml"
+  pull_request:
+    paths:
+      - "boards/**"
+      - "config/**"
+      - "build.yaml"
+      - "zephyr/**"
+      - "scripts/**"
+      - "tests/**"
+      - "docs/virtual-test-workflow.yml"
+      - ".github/workflows/virtual-test.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: virtual-test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   virtual-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     container:
       image: zmkfirmware/zmk-build-arm:stable
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          path: zmk-config
+        timeout-minutes: 5
 
       - name: Keymap static check
-        run: python3 scripts/check_keymap.py
+        run: python3 zmk-config/scripts/check_keymap.py zmk-config/config/CLine46.keymap
+        timeout-minutes: 5
 
       - name: West init / update
+        working-directory: zmk-config
         run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/zmk-config"
           west init -l config
           west update --narrow
           west zephyr-export
+        timeout-minutes: 20
 
       - name: Install Python + protoc dependencies
         run: |
           apt_get() {
             if command -v sudo >/dev/null 2>&1; then sudo apt-get "$@"; else apt-get "$@"; fi
           }
-          if ! python3 -c "import google.protobuf" >/dev/null 2>&1; then
-            python3 -m pip install --quiet protobuf 2>/dev/null \
-              || pip3 install --quiet protobuf 2>/dev/null \
-              || { apt_get update -y && apt_get install -y --no-install-recommends python3-protobuf; }
-          fi
-          if ! command -v protoc >/dev/null 2>&1; then
+          need_apt=0
+          python3 -c "import google.protobuf" >/dev/null 2>&1 || need_apt=1
+          command -v protoc >/dev/null 2>&1 || need_apt=1
+          if [ "$need_apt" = 1 ]; then
             apt_get update -y
-            apt_get install -y --no-install-recommends protobuf-compiler
+            apt_get install -y --no-install-recommends python3-protobuf protobuf-compiler
           fi
+          python3 -c "import google.protobuf"
           protoc --version
-
-      - name: Cache Renode install
-        uses: actions/cache@v4
-        with:
-          path: ~/.renode
-          key: renode-1.16.1-${{ runner.os }}
+        timeout-minutes: 10
 
       - name: Build right and left (test config)
+        working-directory: zmk-config
         run: |
-          west zmk-build config --build-yaml build.yaml -af 'CLine46_R*' -d build \
-            --cmake-args " -DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/tests/renode/renode-test.conf"
-          west zmk-build config --build-yaml build.yaml -af 'CLine46_L*' -d build \
-            --cmake-args " -DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/tests/renode/renode-test.conf"
-          ls build/*/zephyr/zmk.elf
-          echo "RIGHT_ELF=$(ls build/*CLine46_R*/zephyr/zmk.elf | head -1)" >> "$GITHUB_ENV"
-          echo "LEFT_ELF=$(ls build/*CLine46_L*/zephyr/zmk.elf | head -1)" >> "$GITHUB_ENV"
+          west build -s zmk/app -b xiao_ble//zmk -d build/CLine46_R \
+            -S studio-rpc-usb-uart -- \
+            -DSHIELD="CLine46_R rgbled_adapter" \
+            -DZMK_CONFIG="$GITHUB_WORKSPACE/zmk-config/config" \
+            -DZMK_EXTRA_MODULES="$GITHUB_WORKSPACE/zmk-config" \
+            -DEXTRA_CONF_FILE="$GITHUB_WORKSPACE/zmk-config/tests/renode/renode-test.conf"
+          west build -s zmk/app -b xiao_ble//zmk -d build/CLine46_L \
+            -S web-firmware-updater-usb -- \
+            -DSHIELD="CLine46_L rgbled_adapter" \
+            -DZMK_CONFIG="$GITHUB_WORKSPACE/zmk-config/config" \
+            -DZMK_EXTRA_MODULES="$GITHUB_WORKSPACE/zmk-config" \
+            -DEXTRA_CONF_FILE="$GITHUB_WORKSPACE/zmk-config/tests/renode/renode-test.conf"
+          test -f build/CLine46_R/zephyr/zmk.elf
+          test -f build/CLine46_L/zephyr/zmk.elf
+          grep -qx 'CONFIG_SHIELD_CLINE46_R=y' build/CLine46_R/zephyr/.config
+          grep -qx 'CONFIG_SHIELD_CLINE46_L=y' build/CLine46_L/zephyr/.config
+          grep -qx 'CONFIG_LTO=y' build/CLine46_R/zephyr/.config
+          grep -qx 'CONFIG_LTO=y' build/CLine46_L/zephyr/.config
+          grep -qx 'CONFIG_ZMK_WEB_FIRMWARE_UPDATER_SIDE="right"' build/CLine46_R/zephyr/.config
+          grep -qx 'CONFIG_ZMK_WEB_FIRMWARE_UPDATER_SIDE="left"' build/CLine46_L/zephyr/.config
+          echo "RIGHT_ELF=$GITHUB_WORKSPACE/zmk-config/build/CLine46_R/zephyr/zmk.elf" >> "$GITHUB_ENV"
+          echo "LEFT_ELF=$GITHUB_WORKSPACE/zmk-config/build/CLine46_L/zephyr/zmk.elf" >> "$GITHUB_ENV"
+        timeout-minutes: 25
 
       - name: Symbol check (right)
+        working-directory: zmk-config
         run: python3 scripts/check_elf_symbols.py "$RIGHT_ELF" --side right
+        timeout-minutes: 5
 
       - name: Symbol check (left)
+        working-directory: zmk-config
         run: python3 scripts/check_elf_symbols.py "$LEFT_ELF" --side left
+        timeout-minutes: 5
 
       - name: Renode right half (Studio RPC + key input)
+        working-directory: zmk-config
+        shell: bash
         run: |
+          set -o pipefail
+          mkdir -p virtual-test-logs
           west zmk-renode-test tests/renode \
             --host-link usb --split-link none \
-            --elf "$RIGHT_ELF" --skip-smoke
+            --elf "$RIGHT_ELF" --skip-smoke 2>&1 | tee virtual-test-logs/single.log
+          grep -q 'サブシステム .* 件' virtual-test-logs/single.log
+        timeout-minutes: 15
 
       - name: Renode split relay (BLE)
+        working-directory: zmk-config
+        shell: bash
         run: |
+          set -o pipefail
+          mkdir -p virtual-test-logs
           west zmk-renode-test tests/renode \
             --host-link usb --split-link ble \
-            --elf "$RIGHT_ELF" --peripheral-elf "$LEFT_ELF" --skip-smoke
+            --elf "$RIGHT_ELF" --peripheral-elf "$LEFT_ELF" --skip-smoke 2>&1 | tee virtual-test-logs/split.log
+          grep -q '分割リンク確立' virtual-test-logs/split.log
+        timeout-minutes: 20
+
+      - name: Upload failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: virtual-test-failure-${{ github.run_id }}
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            zmk-config/virtual-test-logs/**
+            zmk-config/build/CLine46_R/zephyr/.config
+            zmk-config/build/CLine46_L/zephyr/.config
+            zmk-config/build/CLine46_R/zephyr/zmk.elf
+            zmk-config/build/CLine46_L/zephyr/zmk.elf
+        timeout-minutes: 5

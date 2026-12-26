@@ -69,7 +69,19 @@ def main() -> int:
     failures: list[str] = []
 
     keymap_block = extract_block(keymap, keymap.index("keymap {"))
-    layers = re.findall(r"^\s{8}(\w+)\s*\{", keymap_block, re.MULTILINE)
+    # インデントに依存せず、keymap 直下の子ノードだけを拾う。
+    layers = []
+    depth = 0
+    for match in re.finditer(r"(\w+)\s*\{|\}", keymap_block):
+        token = match.group(0)
+        if token == "}":
+            depth -= 1
+        else:
+            if depth == 0:
+                layers.append(match.group(1))
+            depth += 1
+    if not layers:
+        failures.append("レイヤーが検出できない")
     print(f"レイヤー {len(layers)} 件: {layers}")
     for name in layers:
         block = extract_block(keymap_block, keymap_block.index(f"{name} {{"))
