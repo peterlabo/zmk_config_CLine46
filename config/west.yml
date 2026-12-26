@@ -59,21 +59,5 @@ manifest:
     - name: zmk-mouse-gesture
       remote: kot149
       revision: v1
-    # 診断系（Device Info / Watchdog / KSCAN Diagnostics / Input Stream / Fast Keymap）
-    - name: zmk-feature-device-info
-      remote: cormoran
-      revision: main
-    - name: zmk-feature-watchdog
-      remote: cormoran
-      revision: main
-    - name: zmk-feature-kscan-diagnostics
-      remote: cormoran
-      revision: main
-    - name: zmk-feature-input-stream
-      remote: cormoran
-      revision: main
-    - name: zmk-feature-fast-keymap
-      remote: cormoran
-      revision: main
   self:
     path: config

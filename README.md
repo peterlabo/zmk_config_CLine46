@@ -52,12 +52,6 @@
     レイヤー0／レイヤー6へ直接切り替え可能（`&df DF_SEL`）
   - レイヤー1〜5はモーメンタリー／条件付きレイヤーのため
     デフォルトには設定しない
-- 診断系と Fast Keymap を両手に追加
-  （[cormoran/zmk-feature-device-info](https://github.com/cormoran/zmk-feature-device-info)、
-  [cormoran/zmk-feature-watchdog](https://github.com/cormoran/zmk-feature-watchdog)、
-  [cormoran/zmk-feature-kscan-diagnostics](https://github.com/cormoran/zmk-feature-kscan-diagnostics)、
-  [cormoran/zmk-feature-input-stream](https://github.com/cormoran/zmk-feature-input-stream)、
-  [cormoran/zmk-feature-fast-keymap](https://github.com/cormoran/zmk-feature-fast-keymap)）
 - キーマップ変更
   - レイヤー0は現行配置、レイヤー1は数字／記号（下段左端にバッククォートとバックスラッシュ）
   - レイヤー2（中クリック長押し）：ロック、明るさ、スクリーンショット、メディア、
