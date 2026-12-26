@@ -60,6 +60,9 @@ jobs:
     timeout-minutes: 60
     container:
       image: zmkfirmware/zmk-build-arm:stable
+    env:
+      RIGHT_ELF: ${{ github.workspace }}/zmk-config/build/CLine46_R/zephyr/zmk.elf
+      LEFT_ELF: ${{ github.workspace }}/zmk-config/build/CLine46_L/zephyr/zmk.elf
     steps:
       - name: Checkout config repo
         uses: actions/checkout@v5
@@ -94,20 +97,17 @@ jobs:
             apt_get update
             apt_get install -y --no-install-recommends protobuf-compiler python3-protobuf
           fi
+          python3 -c "import google.protobuf; print('protobuf', google.protobuf.__version__)"
+          protoc --version
         timeout-minutes: 10
 
-      - name: Build right half
+      - name: Build right and left halves
         working-directory: zmk-config
         run: |
           west build -s zmk/app -b xiao_ble//zmk -d build/CLine46_R -- \
             -DSHIELD="CLine46_R rgbled_adapter" -DSNIPPET=studio-rpc-usb-uart \
             -DZMK_CONFIG="$GITHUB_WORKSPACE/zmk-config/config" \
             -DEXTRA_CONF_FILE="$GITHUB_WORKSPACE/zmk-config/tests/renode/renode-test.conf"
-        timeout-minutes: 30
-
-      - name: Build left half
-        working-directory: zmk-config
-        run: |
           west build -s zmk/app -b xiao_ble//zmk -d build/CLine46_L -- \
             -DSHIELD="CLine46_L rgbled_adapter" -DSNIPPET=web-firmware-updater-usb \
             -DZMK_CONFIG="$GITHUB_WORKSPACE/zmk-config/config" \
@@ -116,10 +116,10 @@ jobs:
 
       - name: Verify ELF paths and symbols
         run: |
-          test -f zmk-config/build/CLine46_R/zephyr/zmk.elf
-          test -f zmk-config/build/CLine46_L/zephyr/zmk.elf
-          arm-zephyr-eabi-nm zmk-config/build/CLine46_R/zephyr/zmk.elf | grep -E " (main|zmk_keymap_apply_position_state)$"
-          arm-zephyr-eabi-nm zmk-config/build/CLine46_L/zephyr/zmk.elf | grep -E " (main|zmk_keymap_apply_position_state)$"
+          test -f "$RIGHT_ELF"
+          test -f "$LEFT_ELF"
+          arm-zephyr-eabi-nm "$RIGHT_ELF" | grep -E " (main|zmk_keymap_apply_position_state)$"
+          arm-zephyr-eabi-nm "$LEFT_ELF" | grep -E " (main|zmk_keymap_apply_position_state)$"
         timeout-minutes: 5
 
       - name: Install Renode
@@ -143,7 +143,7 @@ jobs:
           mkdir -p virtual-test-logs
           west zmk-test tests/renode \
             --host renode \
-            --elf "$GITHUB_WORKSPACE/zmk-config/build/CLine46_R/zephyr/zmk.elf" --skip-smoke 2>&1 | tee virtual-test-logs/single.log
+            --elf "$RIGHT_ELF" --skip-smoke 2>&1 | tee virtual-test-logs/single.log
           grep -q "VIRTUAL TEST PASS" virtual-test-logs/single.log
         timeout-minutes: 20
 
@@ -155,7 +155,7 @@ jobs:
           mkdir -p virtual-test-logs
           west zmk-test tests/renode \
             --host renode \
-            --elf "$GITHUB_WORKSPACE/zmk-config/build/CLine46_R/zephyr/zmk.elf" --peripheral-elf "$GITHUB_WORKSPACE/zmk-config/build/CLine46_L/zephyr/zmk.elf" --skip-smoke 2>&1 | tee virtual-test-logs/split.log
+            --elf "$RIGHT_ELF" --peripheral-elf "$LEFT_ELF" --skip-smoke 2>&1 | tee virtual-test-logs/split.log
           grep -q "VIRTUAL TEST PASS" virtual-test-logs/split.log
         timeout-minutes: 20
 
