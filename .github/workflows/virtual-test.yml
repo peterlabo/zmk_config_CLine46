@@ -1,3 +1,32 @@
+# 仮想テスト用ワークフロー案
+#
+# 実機に書き込む前に、キーマップの構造とビルド可能性、さらに
+# Renode 上での起動を CI で確認するためのワークフロー案です。
+# 実際に有効化する場合は、このファイルを
+# .github/workflows/virtual-test.yml へコピーしてください。
+#
+# 処理の流れ:
+#   1. この設定リポジトリ (zmk-config) をチェックアウトする
+#   2. scripts/check_keymap.py でキーマップ構造を静的チェックする
+#   3. ZMK 本体をチェックアウトし、west ワークスペースを初期化する
+#   4. shield=cline46_left / cline46_right で nice_nano_v2 向けに、
+#      renode.conf を追加してビルドする (シリアルログ有効化)
+#   5. ELF に Renode 実行に必要なシンボルが含まれるか確認する
+#   6. tests/renode 配下の Renode テストを実行する
+#
+# 注意:
+#   - west init は ZMK 本体の app/ をマニフェストとして使う想定です。
+#     config/west.yml を使う構成に変更した場合は init の引数を見直してください。
+#   - Renode は nRF52840 をエミュレートしますが、実機固有のドライバや
+#     Bluetooth まわりは完全には検証できません。キーマップ層と
+#     起動シーケンスの確認が目的です。
+#   - renode.conf は tests/renode/renode.conf を想定しています。
+#     パスを変更した場合は EXTRA_CONF_FILE の指定を合わせて直してください。
+#
+# トリガー:
+#   - 手動実行 (workflow_dispatch)
+#   - config / boards / tests / scripts / ワークフロー自体の変更を含む push
+
 name: Virtual Test
 
 on:
@@ -39,74 +68,35 @@ jobs:
           west update
           west zephyr-export
 
-      - name: Build native_sim test
+      - name: Build firmware for Renode (left)
         working-directory: zmk
         run: |
-          west build -s app -b native_sim/native/64 -d build/native_sim_test -- \
+          west build -s app -b nice_nano_v2 -d build/renode_left -- \
             -DSHIELD=cline46_left \
             -DZMK_CONFIG=${{ github.workspace }}/zmk-config/config \
-            -DBOARD_ROOT=${{ github.workspace }}/zmk-config
+            -DBOARD_ROOT=${{ github.workspace }}/zmk-config \
+            -DEXTRA_CONF_FILE=${{ github.workspace }}/zmk-config/tests/renode/renode.conf
 
-      - name: Run native_sim executable
-        working-directory: zmk
-        timeout-minutes: 1
-        run: |
-          timeout 5 ./build/native_sim_test/zephyr/zephyr.exe || true
-
-      - name: Check build artifacts
+      - name: Build firmware for Renode (right)
         working-directory: zmk
         run: |
-          ls -la build/native_sim_test/zephyr/
-          echo "native_sim build succeeded"
-
-      - name: Test keymap behaviors (unit)
-        working-directory: zmk-config
-        run: |
-          if [ -d tests ]; then
-            python3 -m pytest tests/ -v || true
-          else
-            echo "No tests directory, skipping"
-          fi
-
-      - name: Validate keymap syntax
-        run: |
-          # Check that keymap file is valid DTS (basic check)
-          for f in zmk-config/config/*.keymap; do
-            echo "Checking $f"
-            grep -q "keymap" "$f" && echo "  OK: contains keymap node"
-            grep -q "bindings" "$f" && echo "  OK: contains bindings"
-          done
-
-      - name: Check combos and hold-tap definitions
-        run: |
-          for f in zmk-config/config/*.keymap; do
-            echo "=== $f ==="
-            grep -E "combo|hold-tap|tap-dance|macro" "$f" || echo "(none)"
-          done
-
-      - name: Build firmware (nice_nano_v2) as sanity check
-        working-directory: zmk
-        run: |
-          west build -s app -b nice_nano_v2 -d build/cline46_left -- \
-            -DSHIELD=cline46_left \
-            -DZMK_CONFIG=${{ github.workspace }}/zmk-config/config \
-            -DBOARD_ROOT=${{ github.workspace }}/zmk-config
-          ls -lh build/cline46_left/zephyr/zmk.uf2
-
-      - name: Build firmware (nice_nano_v2) right half
-        working-directory: zmk
-        run: |
-          west build -s app -b nice_nano_v2 -d build/cline46_right -- \
+          west build -s app -b nice_nano_v2 -d build/renode_right -- \
             -DSHIELD=cline46_right \
             -DZMK_CONFIG=${{ github.workspace }}/zmk-config/config \
-            -DBOARD_ROOT=${{ github.workspace }}/zmk-config
-          ls -lh build/cline46_right/zephyr/zmk.uf2
+            -DBOARD_ROOT=${{ github.workspace }}/zmk-config \
+            -DEXTRA_CONF_FILE=${{ github.workspace }}/zmk-config/tests/renode/renode.conf
 
-      - name: Build settings_reset firmware
+      - name: Check ELF symbols for Renode
         working-directory: zmk
         run: |
-          west build -s app -b nice_nano_v2 -d build/settings_reset -- \
-            -DSHIELD=settings_reset \
-            -DZMK_CONFIG=${{ github.workspace }}/zmk-config/config \
-            -DBOARD_ROOT=${{ github.workspace }}/zmk-config
-          ls -lh build/settings_reset/zephyr/zmk.uf2
+          ls -lh build/renode_left/zephyr/zmk.elf build/renode_right/zephyr/zmk.elf
+          arm-none-eabi-nm build/renode_left/zephyr/zmk.elf | grep -E "main|zmk" | head -20
+
+      - name: Run Renode tests
+        working-directory: zmk-config
+        run: |
+          if [ -d tests/renode ]; then
+            python3 -m pytest tests/renode/ -v
+          else
+            echo "No Renode tests directory, skipping"
+          fi
