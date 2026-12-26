@@ -1,6 +1,6 @@
 layout: {zmk_keyboard: CLine46}
 layers:
-  default:
+  '0':
   - TAB
   - Q
   - W
@@ -145,8 +145,8 @@ layers:
   - BT CLR
   - {t: ▽, type: trans}
   - OUT USB
-  - '&df DF_SEL 0'
-  - '&df DF_SEL 6'
+  - {t: ▽, type: trans}
+  - {t: windows_overlay, h: toggle}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
@@ -184,7 +184,7 @@ layers:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
-  - '&studio_unlock'
+  - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
@@ -470,3 +470,6 @@ layers:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
+combos:
+- p: [0, 1]
+  k: ESC
