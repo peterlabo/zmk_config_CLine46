@@ -145,8 +145,8 @@ layers:
   - BT CLR
   - {t: ▽, type: trans}
   - OUT USB
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
+  - '&df DF_SEL 0'
+  - '&df DF_SEL 6'
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
