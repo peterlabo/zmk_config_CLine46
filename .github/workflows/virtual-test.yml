@@ -1,31 +1,29 @@
-# Virtual Test ワークフロー
+# 仮想テスト用ワークフロー案
 #
-# このファイルは docs/ 配下に置かれた「設定案」です。
-# 実際に動かすには .github/workflows/virtual-test.yml にコピーしてください。
+# 実機に書き込む前に、ZMK キーマップがビルドできることと、
+# native_sim 上でファームウェアが起動できることを CI で確認するための
+# ワークフロー案です。実際に有効化する場合は、このファイルを
+# .github/workflows/virtual-test.yml へコピーしてください。
 #
-# 目的:
-#   実機に書き込む前に、キーマップの変更がビルド可能か、
-#   ネイティブシミュレータ (native_sim) で実行できるかを CI 上で確認する。
-#
-# 手順:
-#   1. このリポジトリ (zmk-config) をチェックアウト
-#   2. ZMK 本体をチェックアウトし west ワークスペースを初期化
-#   3. shield=cline46_left で native_sim 向けにビルド
-#   4. 生成された zephyr.exe を短時間実行してクラッシュしないか確認
-#   5. キーマップの基本検証 (keymap / bindings ノードの有無など)
-#   6. 実機 (nice_nano_v2) 向けビルドも行い、UF2 が生成されるか確認
+# 処理の流れ:
+#   1. この設定リポジトリ (zmk-config) をチェックアウトする
+#   2. ZMK 本体をチェックアウトし、west ワークスペースを初期化する
+#   3. shield=cline46_left で native_sim 向けにビルドする
+#   4. 生成された zephyr.exe を短時間だけ実行し、起動できるか確認する
+#   5. キーマップファイルに keymap / bindings ノードがあるか検証する
+#   6. 実機 (nice_nano_v2) 向けにもビルドし、UF2 が生成されるか確認する
 #
 # 注意:
-#   - west init は ZMK 本体側 (zmk/app) をマニフェストとして使う。
-#     config/west.yml を使う構成に変える場合は init の引数を見直すこと。
+#   - west init は ZMK 本体の app/ をマニフェストとして使う想定です。
+#     config/west.yml を使う構成に変更した場合は init の引数を見直してください。
 #   - native_sim はホスト向けビルドのため、実機固有のドライバや
-#     Bluetooth まわりは検証できない。あくまでキーマップ層の確認用。
-#   - zephyr.exe は常駐プログラムなので timeout で打ち切る。
-#     終了コードは判定に使わず、起動直後に落ちていないことだけを見る。
+#     Bluetooth まわりは検証できません。キーマップ層の確認が目的です。
+#   - zephyr.exe は常駐プログラムなので timeout で打ち切ります。
+#     終了コードは判定に使わず、起動直後に落ちていないことだけを見ます。
 #
 # トリガー:
 #   - 手動実行 (workflow_dispatch)
-#   - config / boards / tests / このワークフロー自体の変更を含む push
+#   - config / boards / tests / ワークフロー自体の変更を含む push
 
 name: Virtual Test
 
