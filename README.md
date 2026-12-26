@@ -41,15 +41,6 @@
   （[cormoran/zmk-feature-os-detection](https://github.com/cormoran/zmk-feature-os-detection)）
   - Windows 接続時のみジェスチャーとスクリーンショット／ロックを Windows 用へ切り替え
   - 判定が外れる場合は DYA Studio の Connection 画面でプロファイルごとに固定
-  （[peterlabo/zmk-feature-web-firmware-updater](https://github.com/peterlabo/zmk-feature-web-firmware-updater)（[4mplelab版](https://github.com/4mplelab/zmk-feature-web-firmware-updater)のフォーク、MIT）、自己更新有効）
-  - [管理画面](https://peterlabo.github.io/zmk_config_CLine46/) で
-    キーマップ／マクロ／コンボ／スクロール／接続（BLEプロファイル・OS固定）／
-    ファームウェア更新を編集。PC の Chrome／Edge は USB、
-    iPhone Safari＋beacio は Bluetooth で接続
-  - キーコード選択UIは未実装でパラメータは数値入力。物理レイアウト描画なし。
-    実機未確認
-  - 公開先は
-    [GitHub Pages](https://peterlabo.github.io/zmk_config_CLine46/firmware.json)
 - キーマップ変更
   - レイヤー0は現行配置、レイヤー1は数字／記号（下段左端にバッククォートとバックスラッシュ）
   - レイヤー2（中クリック長押し）：ロック、明るさ、スクリーンショット、メディア、
@@ -62,8 +53,8 @@
 
 ## 使い方
 
-1. 初回は `firmware/` の最新フォルダ、または GitHub Actions のビルド成果物
-   （左・右・settings_reset）を書き込む。以降の更新は更新ページから
+1. `firmware/` の最新フォルダ、または GitHub Actions のビルド成果物
+   （左・右・settings_reset）を書き込む
    - 基盤更新で保存設定の互換が切れる場合があるため、必要に応じて
      settings_reset を書き込んでから再ペアリング
    - ブートローダーキーを使う場合は左側から書き込む

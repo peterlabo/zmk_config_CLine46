@@ -127,19 +127,3 @@
         reg = <0>;
     };
 };
-&p25q16h {
-    partitions {
-        compatible = "fixed-partitions";
-        #address-cells = <1>;
-        #size-cells = <1>;
-        fw_staging_partition: partition@0 {
-            label = "fw-staging";
-            reg = <0x00000000 0x00100000>;
-        };
-    };
-};
-/ {
-    chosen {
-        zmk,web-firmware-updater-staging = &fw_staging_partition;
-    };
-};
