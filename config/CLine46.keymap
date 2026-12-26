@@ -37,15 +37,19 @@
         };
     };
 
+    // 手動ジェスチャー用レイヤー7/8。中クリック長押し（レイヤー2）で
+    // 有効化し、Windows（レイヤー6）接続時は8が加わる。
+    // レイヤー4/5はオートマウス専用で、then-layerにすると条件を
+    // 満たさない間は即座に無効化されるため、ここには含めない
     conditional_layers {
         compatible = "zmk,conditional-layers";
-        gesture_mac {
+        gesture_mac_manual {
             if-layers = <2>;
-            then-layer = <4>;
+            then-layer = <7>;
         };
-        gesture_win {
+        gesture_win_manual {
             if-layers = <2 6>;
-            then-layer = <5>;
+            then-layer = <8>;
         };
     };
 
@@ -92,6 +96,8 @@
         };
 
 
+        // オートマウス用（Mac）。トラックボール移動で自動有効化。
+        // I/O/P位置が左／中／右クリック
         gesture_mac {
             bindings = <
 &trans   &trans   &trans         &trans         &trans         &trans                        &trans   &trans   &mkp MB1 &mkp MB2 &mkp MB3 &trans
@@ -102,9 +108,12 @@
         };
 
 
+        // オートマウス用（Windows）。トラックボール移動で自動有効化。
+        // ロック／スクリーンショットの上書きは、自動有効化中の誤爆を
+        // 避けるため手動用レイヤー8側にのみ置く
         gesture_win {
             bindings = <
-&kp LG(L) &trans &trans &trans &kp LG(LS(S)) &trans                        &trans   &trans   &mkp MB1 &mkp MB2 &mkp MB3 &trans
+&trans   &trans &trans &trans &trans &trans                        &trans   &trans   &mkp MB1 &mkp MB2 &mkp MB3 &trans
 &trans   &trans   &trans   &trans   &trans   &trans                        &trans   &trans   &trans   &trans   &trans   &trans
 &trans   &trans   &trans   &trans   &trans   &trans                        &trans   &trans   &trans   &trans   &trans   &trans
          &trans   &trans   &trans   &trans   &trans   &trans      &trans   &trans                     &trans   &trans       
@@ -114,7 +123,7 @@
 
         // Windows用デフォルトレイヤー。デフォルトレイヤー設定で
         // Windows接続時に常時有効化する。通常入力を上書きしないよう
-        // 全て透過にし、差し替えは条件付きレイヤー5側で行う
+        // 全て透過にし、差し替えは条件付きレイヤー8側で行う
         windows_overlay {
             bindings = <
 &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
@@ -124,7 +133,30 @@
             >;
         };
 
-        // レイヤー2＋Windowsのときだけ有効（conditional_layers参照）。
-        // スクリーンショットとロックをWindows用ショートカットへ差し替える
+
+        // 手動ジェスチャー用（Mac）。中クリック長押し（レイヤー2）で
+        // 条件付きレイヤーにより有効化。I/O/P位置が左／中／右クリック
+        gesture_mac_manual {
+            bindings = <
+&trans   &trans   &trans         &trans         &trans         &trans                        &trans   &trans   &mkp MB1 &mkp MB2 &mkp MB3 &trans
+&trans   &trans   &trans         &trans         &trans         &trans                        &trans   &trans   &trans   &trans   &trans   &trans
+&trans   &trans   &trans         &trans         &trans         &trans                        &trans   &trans   &trans   &trans   &trans   &trans
+         &trans   &trans         &trans         &trans         &trans   &trans      &trans   &trans                     &trans   &trans
+            >;
+        };
+
+
+        // 手動ジェスチャー用（Windows）。レイヤー2＋Windows（レイヤー6）の
+        // ときだけ有効（conditional_layers参照）。スクリーンショットと
+        // ロックをWindows用ショートカットへ差し替え、I/O/P位置が
+        // 左／中／右クリック
+        gesture_win_manual {
+            bindings = <
+&kp LG(L) &trans &trans &trans &kp LG(LS(S)) &trans                        &trans   &trans   &mkp MB1 &mkp MB2 &mkp MB3 &trans
+&trans   &trans   &trans   &trans   &trans   &trans                        &trans   &trans   &trans   &trans   &trans   &trans
+&trans   &trans   &trans   &trans   &trans   &trans                        &trans   &trans   &trans   &trans   &trans   &trans
+         &trans   &trans   &trans   &trans   &trans   &trans      &trans   &trans                     &trans   &trans
+            >;
+        };
     };
 };

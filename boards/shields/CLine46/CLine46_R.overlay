@@ -62,33 +62,72 @@
     };
 };
 
+// オートマウスレイヤー。トラックボール移動でMacはレイヤー4
+// （gesture_mac）、Windowsはレイヤー5（gesture_win）を一時有効化し、
+// I/O/P位置で左／中／右クリックできるようにする。移動が止まって
+// 1000msで解除。タイピング直後の誤発動を避けるため、キー入力から
+// 200ms以内の移動では有効化しない。
+// 除外位置はクリック（8/9/10）、修飾キー（12/24/35/36/37/44/45）、
+// 親指のマウスボタン（39/40/41）。これらを押しても解除しない。
+// レイヤー4/5は条件付きレイヤーのthen-layerにすると、条件を満たさない
+// 間は即座に無効化されて自動有効化できない。そのため手動ジェスチャー用
+// レイヤーを7/8へ分離し、4/5はオートマウス専用にする。
+/ {
+    zip_auto_mouse: zip_auto_mouse {
+        compatible = "zmk,input-processor-temp-layer";
+        #input-processor-cells = <2>;
+        require-prior-idle-ms = <200>;
+        excluded-positions = <8 9 10 12 24 35 36 37 39 40 41 44 45>;
+    };
+};
+
 // Overrides for the input listener node
+// input listenerは最初に一致した子ノードだけを使うため、優先順に置く
 &trackball_listener {
     status = "okay";
-    input-processors =<&mouse_runtime_input_processor>,
-        //<&zip_xy_transform INPUT_TRANSFORM_Y_INVERT>;         //Y軸反転
-        //<&zip_xy_transform INPUT_TRANSFORM_XY_SWAP>,        //X軸とY軸の入れ替え
+    // 通常時（Mac等、レイヤー6無効時）はレイヤー4を自動有効化
+    input-processors =
+        <&zip_auto_mouse 4 1000>,
+        <&mouse_runtime_input_processor>,
         <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,       //X軸反転
         <&zip_trackball_smoothing>;
-        //<&zip_temp_layer 2 1000>;                            //オートマウスレイヤーの選択;
 
-
-    // Windows接続時はレイヤー4と5が同時に有効になる。
-    // input listenerは最初に一致した子ノードだけを使うため、Windows用を先に置く
-    gesture_win {
-        layers = <5>;
+    // 手動ジェスチャー（中クリック長押し、レイヤー2＋条件付きレイヤー7/8）。
+    // Windows接続時はレイヤー7と8が同時に有効になるため、Windows用を先に置く。
+    // ジェスチャー認識中はカーソル移動を止める（suppress-movement）
+    gesture_win_manual {
+        layers = <8>;
         input-processors =
             <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
             <&zip_gesture_smoothing>,
             <&zip_mouse_gesture_win>;
     };
 
-    gesture_mac {
-        layers = <4>;
+    gesture_mac_manual {
+        layers = <7>;
         input-processors =
             <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
             <&zip_gesture_smoothing>,
             <&zip_mouse_gesture_mac>;
+    };
+
+    // オートマウス有効中は通常のカーソル移動のまま、タイマーを更新する
+    auto_mouse_win {
+        layers = <5>;
+        input-processors =
+            <&zip_auto_mouse 5 1000>,
+            <&mouse_runtime_input_processor>,
+            <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
+            <&zip_trackball_smoothing>;
+    };
+
+    auto_mouse_mac {
+        layers = <4>;
+        input-processors =
+            <&zip_auto_mouse 4 1000>,
+            <&mouse_runtime_input_processor>,
+            <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
+            <&zip_trackball_smoothing>;
     };
 
     scroller {
@@ -99,6 +138,25 @@
             <&zip_scroll_smoothing>,
             <&zip_xy_to_scroll_mapper>,                         //スクロールモードに変更
             <&scroll_runtime_input_processor>;
+    };
+
+    // 数字／記号レイヤー中はオートマウスを有効化しない
+    layer_1 {
+        layers = <1>;
+        input-processors =
+            <&mouse_runtime_input_processor>,
+            <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
+            <&zip_trackball_smoothing>;
+    };
+
+    // Windows接続時（レイヤー6有効時）はレイヤー5を自動有効化
+    windows {
+        layers = <6>;
+        input-processors =
+            <&zip_auto_mouse 5 1000>,
+            <&mouse_runtime_input_processor>,
+            <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
+            <&zip_trackball_smoothing>;
     };
 };
 
