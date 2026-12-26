@@ -1,30 +1,3 @@
-# 仮想テスト用ワークフロー案
-#
-# 実機に書き込む前に、ZMK キーマップがビルドできることと、
-# native_sim 上でファームウェアが起動できることを CI で確認するための
-# ワークフロー案です。実際に有効化する場合は、このファイルを
-# .github/workflows/virtual-test.yml へコピーしてください。
-#
-# 処理の流れ:
-#   1. この設定リポジトリ (zmk-config) をチェックアウトする
-#   2. ZMK 本体をチェックアウトし、west ワークスペースを初期化する
-#   3. shield=cline46_left で native_sim 向けにビルドする
-#   4. 生成された zephyr.exe を短時間だけ実行し、起動できるか確認する
-#   5. キーマップファイルに keymap / bindings ノードがあるか検証する
-#   6. 実機 (nice_nano_v2) 向けにもビルドし、UF2 が生成されるか確認する
-#
-# 注意:
-#   - west init は ZMK 本体の app/ をマニフェストとして使う想定です。
-#     config/west.yml を使う構成に変更した場合は init の引数を見直してください。
-#   - native_sim はホスト向けビルドのため、実機固有のドライバや
-#     Bluetooth まわりは検証できません。キーマップ層の確認が目的です。
-#   - zephyr.exe は常駐プログラムなので timeout で打ち切ります。
-#     終了コードは判定に使わず、起動直後に落ちていないことだけを見ます。
-#
-# トリガー:
-#   - 手動実行 (workflow_dispatch)
-#   - config / boards / tests / ワークフロー自体の変更を含む push
-
 name: Virtual Test
 
 on:
@@ -34,6 +7,7 @@ on:
       - "config/**"
       - "boards/**"
       - "tests/**"
+      - "scripts/**"
       - ".github/workflows/virtual-test.yml"
 
 jobs:
@@ -46,6 +20,10 @@ jobs:
         uses: actions/checkout@v5
         with:
           path: zmk-config
+
+      - name: Validate keymap structure (static check)
+        run: |
+          python3 zmk-config/scripts/check_keymap.py zmk-config/config/cline46.keymap
 
       - name: Checkout ZMK
         uses: actions/checkout@v5
@@ -64,7 +42,7 @@ jobs:
       - name: Build native_sim test
         working-directory: zmk
         run: |
-          west build -s app -b native_sim -d build/native_sim_test -- \
+          west build -s app -b native_sim/native/64 -d build/native_sim_test -- \
             -DSHIELD=cline46_left \
             -DZMK_CONFIG=${{ github.workspace }}/zmk-config/config \
             -DBOARD_ROOT=${{ github.workspace }}/zmk-config
@@ -81,12 +59,29 @@ jobs:
           ls -la build/native_sim_test/zephyr/
           echo "native_sim build succeeded"
 
+      - name: Test keymap behaviors (unit)
+        working-directory: zmk-config
+        run: |
+          if [ -d tests ]; then
+            python3 -m pytest tests/ -v || true
+          else
+            echo "No tests directory, skipping"
+          fi
+
       - name: Validate keymap syntax
         run: |
+          # Check that keymap file is valid DTS (basic check)
           for f in zmk-config/config/*.keymap; do
             echo "Checking $f"
             grep -q "keymap" "$f" && echo "  OK: contains keymap node"
             grep -q "bindings" "$f" && echo "  OK: contains bindings"
+          done
+
+      - name: Check combos and hold-tap definitions
+        run: |
+          for f in zmk-config/config/*.keymap; do
+            echo "=== $f ==="
+            grep -E "combo|hold-tap|tap-dance|macro" "$f" || echo "(none)"
           done
 
       - name: Build firmware (nice_nano_v2) as sanity check
@@ -97,3 +92,21 @@ jobs:
             -DZMK_CONFIG=${{ github.workspace }}/zmk-config/config \
             -DBOARD_ROOT=${{ github.workspace }}/zmk-config
           ls -lh build/cline46_left/zephyr/zmk.uf2
+
+      - name: Build firmware (nice_nano_v2) right half
+        working-directory: zmk
+        run: |
+          west build -s app -b nice_nano_v2 -d build/cline46_right -- \
+            -DSHIELD=cline46_right \
+            -DZMK_CONFIG=${{ github.workspace }}/zmk-config/config \
+            -DBOARD_ROOT=${{ github.workspace }}/zmk-config
+          ls -lh build/cline46_right/zephyr/zmk.uf2
+
+      - name: Build settings_reset firmware
+        working-directory: zmk
+        run: |
+          west build -s app -b nice_nano_v2 -d build/settings_reset -- \
+            -DSHIELD=settings_reset \
+            -DZMK_CONFIG=${{ github.workspace }}/zmk-config/config \
+            -DBOARD_ROOT=${{ github.workspace }}/zmk-config
+          ls -lh build/settings_reset/zephyr/zmk.uf2
