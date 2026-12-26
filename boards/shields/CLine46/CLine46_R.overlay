@@ -1,8 +1,8 @@
 #include "CLine46.dtsi"
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 #include <input/processors.dtsi>
-#include <input/processors/runtime-input-processor.dtsi>
 #include <mouse-gesture.dtsi>
+#include <zmk-input-inertia/input/processor/input_inertia.dtsi>
 #include <dt-bindings/zmk/keys.h>
 
 &default_transform {
@@ -88,22 +88,24 @@
     // 通常時（Mac等、レイヤー6無効時）はレイヤー4を自動有効化
     input-processors =
         <&zip_auto_mouse 4 1000>,
-        <&mouse_runtime_input_processor>,
+        <&zip_xy_scaler 3 4>,
         <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,       //X軸反転
-        <&zip_trackball_smoothing>;
+        <&zip_trackball_smoothing>,
+        <&zip_inertia>;
 
     // スクロール。レイヤー3（/長押し）とレイヤー9（ジェスチャー／
     // オートマウスレイヤーのO位置長押し）のどちらでも有効。
     // ジェスチャー／オートマウス有効中でもスクロールを優先させるため
     // 子ノードの先頭に置く（最初に一致した子ノードだけが使われる）。
-    // スクロール設定は DYA Studio から変更できる
-    // scroll_runtime_input_processor に集約する
+    // スクロールは10%（1/10倍）、両軸反転
     scroller {
         layers = <3 9>;
         input-processors =
             <&zip_scroll_smoothing>,
+            <&zip_xy_transform (INPUT_TRANSFORM_X_INVERT | INPUT_TRANSFORM_Y_INVERT)>,
+            <&zip_xy_scaler 1 10>,
             <&zip_xy_to_scroll_mapper>,                         //スクロールモードに変更
-            <&scroll_runtime_input_processor>;
+            <&zip_inertia>;
     };
 
     // 手動ジェスチャー（中クリック長押し、レイヤー2＋条件付きレイヤー7/8）。
@@ -130,27 +132,30 @@
         layers = <5>;
         input-processors =
             <&zip_auto_mouse 5 1000>,
-            <&mouse_runtime_input_processor>,
+            <&zip_xy_scaler 3 4>,
             <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
-            <&zip_trackball_smoothing>;
+            <&zip_trackball_smoothing>,
+            <&zip_inertia>;
     };
 
     auto_mouse_mac {
         layers = <4>;
         input-processors =
             <&zip_auto_mouse 4 1000>,
-            <&mouse_runtime_input_processor>,
+            <&zip_xy_scaler 3 4>,
             <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
-            <&zip_trackball_smoothing>;
+            <&zip_trackball_smoothing>,
+            <&zip_inertia>;
     };
 
     // 数字／記号レイヤー中はオートマウスを有効化しない
     layer_1 {
         layers = <1>;
         input-processors =
-            <&mouse_runtime_input_processor>,
+            <&zip_xy_scaler 3 4>,
             <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
-            <&zip_trackball_smoothing>;
+            <&zip_trackball_smoothing>,
+            <&zip_inertia>;
     };
 
     // Windows接続時（レイヤー6有効時）はレイヤー5を自動有効化
@@ -158,30 +163,15 @@
         layers = <6>;
         input-processors =
             <&zip_auto_mouse 5 1000>,
-            <&mouse_runtime_input_processor>,
+            <&zip_xy_scaler 3 4>,
             <&zip_xy_transform INPUT_TRANSFORM_X_INVERT>,
-            <&zip_trackball_smoothing>;
+            <&zip_trackball_smoothing>,
+            <&zip_inertia>;
     };
 };
 
-// カーソル移動の初期値。75%（3/4倍）
-// DYA Studio / 管理画面で変更して保存するとそちらが優先される
-&mouse_runtime_input_processor {
-    scale-multiplier = <3>;
-    scale-divisor = <4>;    //カーソル移動量を3/4倍
-};
-
-// スクロールの初期値。10%（1/10倍）
-// DYA Studio / 管理画面で変更して保存するとそちらが優先される
-&scroll_runtime_input_processor {
-    scale-multiplier = <1>;
-    scale-divisor = <10>;   //スクロール量を1/10倍
-    x-invert;               //スクロールのX軸反転
-    y-invert;               //スクロールのY軸反転
-};
-
 // トラックボールジェスチャー。中クリック長押し（レイヤー2）で起動し、
-// OS自動判定でMac用／Windows用を切り替える
+// レイヤー6（Windows用）の手動切り替えでMac用／Windows用を切り替える
 / {
     zip_mouse_gesture_mac: zip_mouse_gesture_mac {
         compatible = "zmk,input-processor-mouse-gesture";
@@ -275,4 +265,24 @@
         deadzone = <2>;
         smooth-max = <3>;
     };
+};
+
+// 慣性（amgskobo/zmk-input-inertia）。Magic Trackpad相当の減衰で、
+// Appleの時定数約500msに寄せた値。カーソルは35msごとに速度93%保持
+// （時定数約480ms）、スクロールは50msごとに90%保持（時定数約475ms）。
+// 2026-12-23に実機で調整した値の復元。
+// 合成イベントは後段のプロセッサを通らないため、各チェーンの末尾に置く。
+// カーソルとスクロールで同じノードを共有し、片方の手動入力で
+// もう片方の慣性が止まる。ジェスチャーチェーンには入れない
+// （認識中はカーソルを止めるため）。
+&zip_inertia {
+    trigger-ms = <35>;
+    move-decay-factor-int = <93>;
+    move-report-interval-ms = <35>;
+    move-threshold-start = <20>;
+    move-threshold-stop = <1>;
+    scroll-decay-factor-int = <90>;
+    scroll-report-interval-ms = <50>;
+    scroll-threshold-start = <1>;
+    scroll-threshold-stop = <0>;
 };

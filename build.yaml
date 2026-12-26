@@ -3,7 +3,6 @@
 include:
  - board: xiao_ble//zmk
    shield: CLine46_R rgbled_adapter
-   snippet: studio-rpc-usb-uart
  - board: xiao_ble//zmk
    shield: CLine46_L rgbled_adapter
  - board: xiao_ble//zmk
