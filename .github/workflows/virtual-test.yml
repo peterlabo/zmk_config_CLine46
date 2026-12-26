@@ -1,3 +1,32 @@
+# Virtual Test ワークフロー
+#
+# このファイルは docs/ 配下に置かれた「設定案」です。
+# 実際に動かすには .github/workflows/virtual-test.yml にコピーしてください。
+#
+# 目的:
+#   実機に書き込む前に、キーマップの変更がビルド可能か、
+#   ネイティブシミュレータ (native_sim) で実行できるかを CI 上で確認する。
+#
+# 手順:
+#   1. このリポジトリ (zmk-config) をチェックアウト
+#   2. ZMK 本体をチェックアウトし west ワークスペースを初期化
+#   3. shield=cline46_left で native_sim 向けにビルド
+#   4. 生成された zephyr.exe を短時間実行してクラッシュしないか確認
+#   5. キーマップの基本検証 (keymap / bindings ノードの有無など)
+#   6. 実機 (nice_nano_v2) 向けビルドも行い、UF2 が生成されるか確認
+#
+# 注意:
+#   - west init は ZMK 本体側 (zmk/app) をマニフェストとして使う。
+#     config/west.yml を使う構成に変える場合は init の引数を見直すこと。
+#   - native_sim はホスト向けビルドのため、実機固有のドライバや
+#     Bluetooth まわりは検証できない。あくまでキーマップ層の確認用。
+#   - zephyr.exe は常駐プログラムなので timeout で打ち切る。
+#     終了コードは判定に使わず、起動直後に落ちていないことだけを見る。
+#
+# トリガー:
+#   - 手動実行 (workflow_dispatch)
+#   - config / boards / tests / このワークフロー自体の変更を含む push
+
 name: Virtual Test
 
 on:
@@ -54,29 +83,12 @@ jobs:
           ls -la build/native_sim_test/zephyr/
           echo "native_sim build succeeded"
 
-      - name: Test keymap behaviors (unit)
-        working-directory: zmk-config
-        run: |
-          if [ -d tests ]; then
-            python3 -m pytest tests/ -v || true
-          else
-            echo "No tests directory, skipping"
-          fi
-
       - name: Validate keymap syntax
         run: |
-          # Check that keymap file is valid DTS (basic check)
           for f in zmk-config/config/*.keymap; do
             echo "Checking $f"
             grep -q "keymap" "$f" && echo "  OK: contains keymap node"
             grep -q "bindings" "$f" && echo "  OK: contains bindings"
-          done
-
-      - name: Check combos and hold-tap definitions
-        run: |
-          for f in zmk-config/config/*.keymap; do
-            echo "=== $f ==="
-            grep -E "combo|hold-tap|tap-dance|macro" "$f" || echo "(none)"
           done
 
       - name: Build firmware (nice_nano_v2) as sanity check
